@@ -5,7 +5,8 @@
 #   - Taskfile.yml — task lint 가 golangci-lint run 실행
 #   - .github/workflows/ci.yml — go job 이 같은 설정으로 실행
 #   - .editorconfig — Go 탭 들여쓰기 (gofmt 와 같은 기준)
-#   - cmd/wafermes/main.go — 검사 대상
+#   - cmd/wafermes/main.go — 검사 대상 (전체 ./... 를 검사한다)
+#   - internal/platform/db/gen/db.go — sqlc 생성물이라 검사에서 제외한다
 #   - 지시문서: docs/ai-tasks/w01/W01-01-repo-bootstrap.md
 #   - 요구사항: 없음 (기반 코드)
 version: "2"

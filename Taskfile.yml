@@ -8,6 +8,8 @@
 #   - .golangci.yml — lint 규칙
 #   - scripts/check_headers.py — check-headers·lint 가 실행
 #   - cmd/wafermes/main.go — run·build 대상
+#   - db/migrations.go — go run ./cmd/wafermes migrate 가 적용하는 스키마
+#   - internal/platform/testkit/db.go — test 가 띄우는 시험 DB
 #   - web/package.json — test-web·web-dev·build 가 쓰는 npm 스크립트
 #   - .github/workflows/ci.yml — CI가 같은 태스크를 호출 (test-race)
 #   - (예정 W04-01) test/concurrency/trackin_test.go — test-concurrency 대상
@@ -49,13 +51,16 @@ tasks:
       - golangci-lint run ./...
       - task: check-headers
 
+  # -p 1: 패키지를 한 번에 하나만 돌린다. 통합 시험은 패키지마다 PostgreSQL 컨테이너를 띄우므로,
+  # 병렬로 돌리면 Docker 메모리 경합으로 컨테이너 생성이 간헐 실패한다.
+  # 빠르게 돌리려면 WAFERMES_TEST_DB_URL 에 이미 뜬 DB 주소를 주면 컨테이너를 띄우지 않는다.
   test:
     desc: Go 시험 (로컬 윈도우 — race 없음)
-    cmds: ['go test -count=1 ./...']
+    cmds: ['go test -count=1 -p 1 ./...']
 
   test-race:
     desc: 경쟁 탐지 포함 Go 시험 (리눅스 CI 또는 C 컴파일러가 있을 때)
-    cmds: ['go test -race -count=1 ./...']
+    cmds: ['go test -race -count=1 -p 1 ./...']
 
   test-web:
     desc: 프론트 타입 검사 + Vitest

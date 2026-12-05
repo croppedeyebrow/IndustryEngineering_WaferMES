@@ -2,15 +2,17 @@
 // 목적: WaferMES 백엔드의 하나뿐인 실행 진입점. 하위 명령을 받아 해당 기능으로 넘긴다.
 // 기능:
 //   - main: 종료 코드 처리
-//   - run: 하위 명령 분기 (serve·migrate·seed·verify·help). 지금은 help 만 동작한다.
+//   - run: 하위 명령 분기 (serve·migrate·seed·verify·help)
 //   - usage: 하위 명령 사용법 문자열
 // 연관:
 //   - cmd/wafermes/doc.go — 패키지 문서 주석
 //   - Taskfile.yml — task run 이 `go run ./cmd/wafermes serve` 로 호출, task build 가 빌드
 //   - .env.example — serve 가 읽을 환경변수 목록
-//   - (예정 W01-02) internal/config/config.go — 환경변수 읽기·검증
-//   - (예정 W01-02) internal/app/server.go — serve 가 띄울 HTTP 서버
-//   - (예정 W01-02) db/migrations/0001_init.up.sql — migrate 가 적용할 스키마
+//   - cmd/wafermes/serve.go — serve 하위 명령 구현
+//   - cmd/wafermes/migrate.go — migrate 하위 명령 구현
+//   - internal/config/config.go — 환경변수 읽기·검증
+//   - internal/app/app.go — serve 가 띄울 HTTP 핸들러
+//   - db/migrations/0001_platform.up.sql — migrate 가 적용할 스키마
 //   - (예정 W09-01) internal/seed/seed.go — seed 가 넣을 시연 데이터
 //   - (예정 W08-03) internal/verify/verify.go — verify 가 검사할 불변식
 //   - 지시문서: docs/ai-tasks/w01/W01-01-repo-bootstrap.md
@@ -32,8 +34,8 @@ const usage = `wafermes — 웨이퍼 공정 MES 백엔드
   wafermes <하위 명령>
 
 하위 명령:
-  serve     HTTP 서버를 띄운다            (W01-02에서 구현)
-  migrate   DB 마이그레이션을 적용한다     (W01-02에서 구현)
+  serve     HTTP 서버를 띄운다
+  migrate   DB 마이그레이션을 적용한다     (up|down|version)
   seed      시연용 기준정보를 넣는다       (W09-01에서 구현)
   verify    데이터 불변식을 검사한다       (W08-03에서 구현)
   help      이 도움말을 보여 준다
@@ -66,9 +68,9 @@ func run(args []string) error {
 		fmt.Println(usage)
 		return nil
 	case "serve":
-		return fmt.Errorf("serve: %w (W01-02)", errNotImplemented)
+		return serve()
 	case "migrate":
-		return fmt.Errorf("migrate: %w (W01-02)", errNotImplemented)
+		return migrateCmd(args[1:])
 	case "seed":
 		return fmt.Errorf("seed: %w (W09-01)", errNotImplemented)
 	case "verify":

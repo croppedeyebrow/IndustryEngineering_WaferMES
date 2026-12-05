@@ -1,0 +1,10 @@
+# 파일: .gitattributes
+# 목적: 윈도우에서 개발해도 저장소 안의 줄바꿈을 LF로 통일한다 (CI는 리눅스).
+# 기능: 텍스트 파일 LF, PowerShell 스크립트만 CRLF, 바이너리 지정
+# 연관:
+#   - .github/workflows/ci.yml — 리눅스 CI (CRLF가 섞이면 셸·헤더 검사 실패)
+#   - 지시문서: docs/ai-tasks/00-초기설정-명령.md
+* text=auto eol=lf
+*.ps1 text eol=crlf
+*.png binary
+*.jpg binary

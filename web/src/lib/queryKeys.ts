@@ -1,0 +1,25 @@
+/**
+ * 파일: web/src/lib/queryKeys.ts
+ * 목적: TanStack Query 의 쿼리 키를 한 곳에서만 만들어, 무효화할 때 키가 어긋나지 않게 한다.
+ * 기능: queryKeys.system.status — ['system','status']
+ * 연관:
+ *   - web/src/components/StatusBar.tsx — 이 키로 상태를 읽는다
+ *   - web/src/lib/api.ts — 같은 경로를 호출하는 쪽
+ *   - web/src/app/providers.tsx — QueryClient 설정
+ *   - (예정 W02-02) web/src/lib/eventInvalidation.ts — 이벤트 → 이 키 무효화 연결
+ *   - docs/ai-tasks/01-아키텍처.md — 3장 브라우저 캐시 표 (키·staleTime·무효화 이벤트)
+ *   - 지시문서: docs/ai-tasks/w01/W01-02-system-status.md
+ *   - 요구사항: 없음 (기반 코드)
+ */
+
+/**
+ * queryKeys 는 화면이 쓰는 모든 쿼리 키의 유일한 출처다.
+ * 키를 문자열 배열로 직접 쓰지 않는다 — 무효화하는 쪽과 읽는 쪽이 조용히 어긋나는 것을 막기 위해서다.
+ * 뒤 작업에서 키가 늘어날 때마다 01-아키텍처 3장 표와 함께 이 파일에 추가한다.
+ */
+export const queryKeys = {
+  system: {
+    /** 상태 표시줄이 10초마다 읽는 시스템 상태. */
+    status: () => ['system', 'status'] as const,
+  },
+} as const

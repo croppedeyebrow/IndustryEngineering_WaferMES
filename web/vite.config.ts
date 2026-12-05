@@ -6,9 +6,10 @@
  *   - web/package.json — dev·test·typecheck 스크립트가 이 설정을 쓴다
  *   - web/src/App.test.tsx — 이 test 설정으로 도는 시험
  *   - web/index.html — Vite 진입 문서
- *   - cmd/wafermes/main.go — 프록시가 가리키는 백엔드 (serve 는 W01-02)
+ *   - cmd/wafermes/serve.go — 프록시가 가리키는 백엔드
  *   - .env.example — WAFERMES_ADDR 가 백엔드 포트를 정한다
- *   - (예정 W01-02) web/src/lib/api.ts — /api 로 요청하는 쪽
+ *   - web/src/lib/api.ts — /api 로 요청하는 쪽
+ *   - web/src/lib/sse.ts — /api/v1/events 스트림을 읽는 쪽 (프록시가 그대로 넘긴다)
  *   - 지시문서: docs/ai-tasks/w01/W01-01-repo-bootstrap.md
  *   - 요구사항: 없음 (기반 코드)
  */

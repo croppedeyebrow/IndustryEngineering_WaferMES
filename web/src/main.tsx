@@ -6,7 +6,7 @@
  *   - web/index.html — #root 를 가진 문서
  *   - web/src/App.tsx — 붙이는 최상위 컴포넌트
  *   - web/src/index.css — 기본 스타일
- *   - (예정 W01-02) web/src/app/queryClient.ts — react-query Provider 가 여기에 들어온다
+ *   - web/src/app/providers.tsx — QueryClientProvider·이벤트 스트림 공급자 (App 안에서 붙는다)
  *   - 지시문서: docs/ai-tasks/w01/W01-01-repo-bootstrap.md
  *   - 요구사항: 없음 (기반 코드)
  */

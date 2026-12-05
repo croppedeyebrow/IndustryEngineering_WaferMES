@@ -5,11 +5,12 @@
 연관:
   - web/package.json — 의존성과 스크립트 (dev, build, test, typecheck, lint)
   - web/tsconfig.json — 프로젝트 참조만 가진 루트 설정
-  - web/tsconfig.app.json — src/ 용 TypeScript 설정
-  - web/tsconfig.node.json — vite.config.ts 용 TypeScript 설정
+  - web/tsconfig.app.json — src/ 용 TypeScript 설정 (strict)
+  - web/tsconfig.node.json — vite.config.ts 용 TypeScript 설정 (strict)
   - web/vite.config.ts — 개발 프록시·Vitest 설정
   - docs/ai-tasks/00-공통규칙.md — 6장 주석 규칙 (JSON 예외 조항)
   - Taskfile.yml — task test-web 이 typecheck·test 를 호출
+  - web/src/lib/api.ts — strict 전제로 쓴 코드 (W01-02)
   - 지시문서: docs/ai-tasks/w01/W01-01-repo-bootstrap.md
   - 요구사항: 없음 (기반 코드)
 -->
@@ -32,9 +33,16 @@
 | `package.json` | 의존성(react, react-router-dom, @tanstack/react-query)과 아래 npm 스크립트 |
 | `package-lock.json` | 의존성 버전 고정. CI는 `npm ci` 로 이 파일만 믿는다 |
 | `tsconfig.json` | 자체 파일은 없고 app·node 두 설정을 참조만 한다 |
-| `tsconfig.app.json` | `src/` 용. jsx, DOM 라이브러리, 미사용 변수 검사 |
-| `tsconfig.node.json` | `vite.config.ts` 용. node 타입 |
+| `tsconfig.app.json` | `src/` 용. jsx, DOM 라이브러리, `strict`(널 검사 포함), 미사용 변수 검사 |
+| `tsconfig.node.json` | `vite.config.ts` 용. node 타입, `strict` |
 | `.oxlintrc.json` | Vite 기본 템플릿의 oxlint 규칙 (React Hooks 규칙 등). `npm run lint` |
+
+### strict 를 켠 이유
+
+두 tsconfig 모두 `"strict": true` 다. 끄면 `undefined`·`null` 이 타입에서 사라져서,
+"응답을 아직 못 받은 쿼리", "하트비트를 못 받은 서버 시각" 처럼 이 프로젝트에 실제로 있는 상태를
+타입 검사가 잡지 못한다 — `tsc -b` 가 녹색인데 화면이 흰 화면으로 죽는다.
+새 코드를 쓸 때 옵셔널 체이닝(`?.`)과 기본값(`??`)을 강제당하는 쪽을 택했다.
 
 ## npm 스크립트
 

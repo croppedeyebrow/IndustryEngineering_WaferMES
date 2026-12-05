@@ -10,9 +10,11 @@
 //   - .env.example — serve 가 읽을 환경변수 목록
 //   - cmd/wafermes/serve.go — serve 하위 명령 구현
 //   - cmd/wafermes/migrate.go — migrate 하위 명령 구현
+//   - cmd/wafermes/user.go — user 하위 명령 구현 (개발용 사용자·서비스 토큰)
 //   - internal/config/config.go — 환경변수 읽기·검증
 //   - internal/app/app.go — serve 가 띄울 HTTP 핸들러
 //   - db/migrations/0001_platform.up.sql — migrate 가 적용할 스키마
+//   - db/migrations/0002_auth.up.sql — user 명령이 쓰는 표
 //   - (예정 W09-01) internal/seed/seed.go — seed 가 넣을 시연 데이터
 //   - (예정 W08-03) internal/verify/verify.go — verify 가 검사할 불변식
 //   - 지시문서: docs/ai-tasks/w01/W01-01-repo-bootstrap.md
@@ -36,6 +38,7 @@ const usage = `wafermes — 웨이퍼 공정 MES 백엔드
 하위 명령:
   serve     HTTP 서버를 띄운다
   migrate   DB 마이그레이션을 적용한다     (up|down|version)
+  user      개발용 사용자·서비스 토큰을 넣는다 (add|token)
   seed      시연용 기준정보를 넣는다       (W09-01에서 구현)
   verify    데이터 불변식을 검사한다       (W08-03에서 구현)
   help      이 도움말을 보여 준다
@@ -71,6 +74,8 @@ func run(args []string) error {
 		return serve()
 	case "migrate":
 		return migrateCmd(args[1:])
+	case "user":
+		return userCmd(args[1:])
 	case "seed":
 		return fmt.Errorf("seed: %w (W09-01)", errNotImplemented)
 	case "verify":

@@ -1,9 +1,14 @@
 /**
  * 파일: web/src/lib/queryKeys.ts
  * 목적: TanStack Query 의 쿼리 키를 한 곳에서만 만들어, 무효화할 때 키가 어긋나지 않게 한다.
- * 기능: queryKeys.system.status — ['system','status']
+ * 기능:
+ *   - queryKeys.system.status — ['system','status']
+ *   - queryKeys.auth.me — ['auth','me']
  * 연관:
  *   - web/src/components/StatusBar.tsx — 이 키로 상태를 읽는다
+ *   - web/src/features/auth/useMe.ts — 이 키로 로그인한 사용자를 읽는다
+ *   - web/src/app/AuthGuard.tsx — 로그인 여부 판단
+ *   - web/src/app/Nav.tsx — 역할별 메뉴
  *   - web/src/lib/api.ts — 같은 경로를 호출하는 쪽
  *   - web/src/app/providers.tsx — QueryClient 설정
  *   - (예정 W02-02) web/src/lib/eventInvalidation.ts — 이벤트 → 이 키 무효화 연결
@@ -21,5 +26,9 @@ export const queryKeys = {
   system: {
     /** 상태 표시줄이 10초마다 읽는 시스템 상태. */
     status: () => ['system', 'status'] as const,
+  },
+  auth: {
+    /** 로그인한 사용자. 로그인·로그아웃이 직접 갱신하므로 staleTime 을 길게 둔다. */
+    me: () => ['auth', 'me'] as const,
   },
 } as const

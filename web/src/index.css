@@ -2,15 +2,20 @@
  * 파일: web/src/index.css
  * 목적: 앱 전체의 기본 글꼴·색과 레이아웃·상태 표시줄 스타일을 정한다 (UI 라이브러리 없이 CSS 로).
  * 기능: :root 색·글꼴 변수, body 기본 스타일, .app-shell·.app-header·.app-main 레이아웃,
- *       .status-bar·.status-dot·.status-warning 상태 표시줄, .placeholder 본문 자리
+ *       .status-bar·.status-dot·.status-warning 상태 표시줄, .nav·.nav-badge 메뉴,
+ *       .login·.login-form 로그인 화면, .placeholder 본문 자리
  * 연관:
  *   - web/src/main.tsx — 이 파일을 불러온다
  *   - web/src/App.tsx — 이 스타일을 쓰는 최상위 화면
  *   - web/src/app/AppShell.tsx — .app-shell·.app-header·.app-main 사용처
+ *   - web/src/app/Nav.tsx — .nav·.nav-item·.nav-badge 사용처
+ *   - web/src/features/auth/LoginPage.tsx — .login·.login-form 사용처
+ *   - web/src/app/Home.tsx — .placeholder 사용처
  *   - web/src/components/StatusBar.tsx — .status-bar·.status-dot 사용처
  *   - docs/ai-tasks/w01/W01-02-system-status.md — 와이어프레임 (초록·주황·빨강 점)
- *   - 지시문서: docs/ai-tasks/w01/W01-02-system-status.md
- *   - 요구사항: 없음 (기반 코드)
+ *   - docs/ai-tasks/w01/W01-03-login.md — 로그인·메뉴 와이어프레임
+ *   - 지시문서: docs/ai-tasks/w01/W01-03-login.md
+ *   - 요구사항: FR-SEC-02
  */
 
 :root {
@@ -125,7 +130,142 @@ h1 {
   font-weight: 600;
 }
 
-/* 본문 자리 — 기능 화면이 들어오면 지운다 (W01-03~). */
+/* 주 메뉴 — 아직 없는 화면은 '준비 중' 배지를 달고 누를 수 없다. */
+.nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 6px 16px;
+  background: var(--bg);
+  border-bottom: 1px solid var(--border);
+  font-size: 14px;
+}
+
+.nav-menu {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.nav-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-muted);
+}
+
+.nav-item-label {
+  font-weight: 600;
+}
+
+.nav-badge {
+  padding: 1px 6px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg-bar);
+  color: var(--text-muted);
+  font-size: 11px;
+}
+
+.nav-user {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.nav-user-name {
+  font-weight: 600;
+  color: var(--text);
+}
+
+.nav-user-role {
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.nav-logout {
+  padding: 4px 10px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--bg-bar);
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.nav-logout:disabled {
+  color: var(--text-muted);
+  cursor: default;
+}
+
+/* 로그인 화면 — 상태 표시줄·메뉴 밖에 있으므로 스스로 가운데에 선다. */
+.login {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  max-width: 320px;
+  margin: 12vh auto 0;
+  padding: 0 16px;
+}
+
+.login-title {
+  text-align: center;
+}
+
+.login-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.login-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.login-field input {
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  font: inherit;
+  font-size: 15px;
+  color: var(--text);
+  background: var(--bg);
+}
+
+.login-error {
+  margin: 0;
+  color: var(--bad);
+  font-size: 13px;
+}
+
+.login-submit {
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--text);
+  color: #ffffff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.login-submit:disabled {
+  background: var(--unknown);
+  cursor: default;
+}
+
+/* 본문 자리 — 기능 화면이 들어오면 지운다 (W02-01~). */
 .placeholder {
   max-width: 60ch;
   color: var(--text-muted);

@@ -6,7 +6,7 @@
 //   - internal/platform/httpx/doc.go — 패키지 문서 주석
 //   - internal/platform/apperr/apperr.go — Validation 오류
 //   - internal/platform/httpx/httpx_test.go — 모르는 필드 거절 시험
-//   - (예정 W01-03) internal/app/auth_handlers.go — 로그인 본문을 읽는 첫 사용처
+//   - internal/app/auth_handlers.go — 로그인 본문을 읽는 첫 사용처
 //   - 지시문서: docs/ai-tasks/w01/W01-02-system-status.md
 //   - 요구사항: 없음 (기반 코드)
 

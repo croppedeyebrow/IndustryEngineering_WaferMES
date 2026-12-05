@@ -4,11 +4,17 @@
 //   - App, New: 의존성 묶음과 라우트 등록
 //   - App.Handler: 미들웨어 사슬이 걸린 http.Handler
 //   - App.Routes: 등록된 라우트 목록
+//   - PublicPatterns: 인증 없이 열어 두는 경로 목록
+//   - ValidateRoutePermissions: 라우트 권한 설정 검사 (기동 때 패닉의 근거)
 // 연관:
 //   - internal/app/doc.go — 패키지 문서 주석
 //   - internal/app/router.go — 라우트 등록기
 //   - internal/app/system_handlers.go — 등록되는 상태 API
+//   - internal/app/auth_handlers.go — 등록되는 로그인·로그아웃·내 정보 API
 //   - internal/app/system_handlers_test.go — 조립 결과를 시험
+//   - internal/app/permission_test.go — 공개 목록·권한 전수 시험
+//   - internal/platform/auth/middleware.go — Resolve·Require
+//   - internal/platform/auth/actor.go — AnyRole·IsValidRole
 //   - internal/platform/httpx/middleware.go — RequestID·Recover·Logger
 //   - internal/platform/httpx/response.go — WriteProblem (404 기본 응답)
 //   - internal/platform/apperr/apperr.go — NotFound 오류
@@ -24,13 +30,16 @@
 package app
 
 import (
+	"fmt"
 	"log/slog"
 	"net/http"
+	"slices"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/croppedeyebrow/IndustryEngineering_WaferMES/internal/config"
 	"github.com/croppedeyebrow/IndustryEngineering_WaferMES/internal/platform/apperr"
+	"github.com/croppedeyebrow/IndustryEngineering_WaferMES/internal/platform/auth"
 	"github.com/croppedeyebrow/IndustryEngineering_WaferMES/internal/platform/clock"
 	"github.com/croppedeyebrow/IndustryEngineering_WaferMES/internal/platform/httpx"
 	"github.com/croppedeyebrow/IndustryEngineering_WaferMES/internal/platform/sse"
@@ -44,7 +53,47 @@ type App struct {
 	clk    clock.Clock
 	hub    *sse.Hub
 	logger *slog.Logger
+	auth   *auth.Authenticator
 	router *Router
+}
+
+// publicPatterns 는 인증 없이 열어 두는 경로다.
+// 여기 없는 라우트가 Roles 를 비워 두면 기동 때 패닉한다 —
+// 역할을 적는 것을 잊어 라우트가 조용히 공개되는 것이 가장 흔하고 위험한 실수이기 때문이다.
+// 목록을 늘릴 때는 지시문서에 근거를 함께 남긴다.
+var publicPatterns = []string{
+	"/api/v1/auth/login",    // 로그인 자체는 로그인을 요구할 수 없다
+	"/api/v1/system/status", // 감시 도구가 로그인 없이 볼 수 있어야 한다
+}
+
+// PublicPatterns 는 공개 경로 목록 사본을 돌려준다 (오름차순).
+// 호출: 시험, 그리고 권한 표를 찍어 보는 도구.
+func PublicPatterns() []string {
+	patterns := slices.Clone(publicPatterns)
+	slices.Sort(patterns)
+	return patterns
+}
+
+// ValidateRoutePermissions 는 라우트 목록의 권한 설정이 규약에 맞는지 본다.
+// 호출: New (문제가 있으면 패닉). 오류는 두 가지다 —
+// 공개 목록에 없는데 Roles 가 비었거나, 역할 이름이 목록에 없는 경우(오타).
+// 기동을 실패하는 쪽이 권한이 빠진 라우트로 서비스를 띄우는 것보다 낫다.
+func ValidateRoutePermissions(routes []Route) error {
+	for _, route := range routes {
+		if len(route.Roles) == 0 {
+			if !slices.Contains(publicPatterns, route.Pattern) {
+				return fmt.Errorf("라우트 %s %s 에 역할이 없고 공개 목록에도 없다", route.Method, route.Pattern)
+			}
+			continue
+		}
+		for _, role := range route.Roles {
+			if role == auth.AnyRole || auth.IsValidRole(role) {
+				continue
+			}
+			return fmt.Errorf("라우트 %s %s 의 역할 %q 는 알 수 없는 이름이다", route.Method, route.Pattern, role)
+		}
+	}
+	return nil
 }
 
 // New 는 의존성을 받아 App 을 만들고 라우트를 등록한다.
@@ -56,24 +105,56 @@ func New(cfg config.Config, pool *pgxpool.Pool, clk clock.Clock, hub *sse.Hub, l
 		clk:    clk,
 		hub:    hub,
 		logger: logger,
-		router: NewRouter(),
+		auth:   auth.NewAuthenticator(pool, clk, logger),
 	}
+	a.router = NewRouter(a.guardRoute)
 	a.registerRoutes()
+
+	if err := ValidateRoutePermissions(a.router.Routes()); err != nil {
+		panic(err)
+	}
 	return a
+}
+
+// guardRoute 는 라우트에 권한 검사를 입힌다 (Router 가 등록할 때 부른다).
+func (a *App) guardRoute(route Route, handler http.Handler) http.Handler {
+	return a.auth.Require(route.Roles)(handler)
 }
 
 // registerRoutes 는 이 작업까지 만들어진 라우트를 등록한다.
 // 라우트가 늘어나면 기능별 register… 함수로 나눈다.
 func (a *App) registerRoutes() {
-	// 상태 API 와 이벤트 스트림은 아직 공개다. 인증은 W01-03 에서 붙인다.
+	// 상태 API 는 공개다 — 감시 도구가 로그인 없이 DB 상태를 볼 수 있어야 한다.
 	a.router.Handle(Route{
 		Method:  http.MethodGet,
 		Pattern: "/api/v1/system/status",
 		Handler: http.HandlerFunc(a.handleSystemStatus),
 	})
+
+	// 로그인은 공개, 나머지 인증 API 는 로그인한 누구나.
+	a.router.Handle(Route{
+		Method:  http.MethodPost,
+		Pattern: "/api/v1/auth/login",
+		Handler: http.HandlerFunc(a.handleLogin),
+	})
+	a.router.Handle(Route{
+		Method:  http.MethodPost,
+		Pattern: "/api/v1/auth/logout",
+		Roles:   []string{auth.AnyRole},
+		Handler: http.HandlerFunc(a.handleLogout),
+	})
+	a.router.Handle(Route{
+		Method:  http.MethodGet,
+		Pattern: "/api/v1/me",
+		Roles:   []string{auth.AnyRole},
+		Handler: http.HandlerFunc(a.handleMe),
+	})
+
+	// 이벤트 스트림도 로그인이 필요하다 — 업무 상태 변경이 흘러나가는 통로이기 때문이다.
 	a.router.Handle(Route{
 		Method:  http.MethodGet,
 		Pattern: "/api/v1/events",
+		Roles:   []string{auth.AnyRole},
 		Handler: sse.Handle(a.hub),
 	})
 
@@ -88,10 +169,12 @@ func (a *App) handleNotFound(w http.ResponseWriter, r *http.Request) {
 
 // Handler 는 미들웨어 사슬이 걸린 핸들러를 돌려준다.
 // 호출: cmd/wafermes/serve.go, 그리고 시험.
-// 순서는 바깥부터 RequestID → Recover → Logger → 라우터다 —
+// 순서는 바깥부터 RequestID → Recover → Logger → Resolve → 라우터다 —
 // 패닉 로그와 오류 응답이 모두 같은 요청 ID 를 갖게 하려고 RequestID 를 가장 바깥에 둔다.
+// Resolve 는 라우터 바로 앞이다: 거절은 라우트별 Require 가 하므로, 여기서는 행위자만 싣는다.
 func (a *App) Handler() http.Handler {
 	var handler http.Handler = a.router
+	handler = a.auth.Resolve(handler)
 	handler = httpx.Logger(a.logger)(handler)
 	handler = httpx.Recover(a.logger)(handler)
 	handler = httpx.RequestID(handler)

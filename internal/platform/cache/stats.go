@@ -3,7 +3,7 @@
 // 기능:
 //   - Stat: 캐시 하나의 통계 (상태 API JSON 그대로)
 //   - Stats: 등록된 모든 캐시의 통계
-//   - register: New 가 캐시를 등록할 때 쓰는 내부 함수
+//   - register: New 가 캐시를 등록할 때 쓰는 내부 함수 (같은 이름은 덮어쓴다)
 // 연관:
 //   - internal/platform/cache/doc.go — 패키지 문서 주석
 //   - internal/platform/cache/cache.go — New 가 register 를 부르고 stat 을 제공한다
@@ -37,14 +37,19 @@ type statSource interface {
 
 var registry struct {
 	mu      sync.RWMutex
-	sources []statSource
+	sources map[string]statSource
 }
 
 // register 는 캐시를 통계 등록소에 넣는다. New 안에서만 부른다.
+// 이름이 같으면 덮어쓴다 — 같은 이름의 캐시를 두 번 만드는 것은
+// 시험이 인스턴스를 새로 만드는 경우뿐이고, 상태 API 에 같은 이름이 두 줄 나오면 읽는 사람이 헷갈린다.
 func register(source statSource) {
 	registry.mu.Lock()
 	defer registry.mu.Unlock()
-	registry.sources = append(registry.sources, source)
+	if registry.sources == nil {
+		registry.sources = make(map[string]statSource)
+	}
+	registry.sources[source.stat().Name] = source
 }
 
 // Stats 는 등록된 모든 캐시의 통계를 이름 순으로 돌려준다.
@@ -52,7 +57,10 @@ func register(source statSource) {
 // JSON 에서 null 대신 [] 로 나가게 하기 위해서다.
 func Stats() []Stat {
 	registry.mu.RLock()
-	sources := slices.Clone(registry.sources)
+	sources := make([]statSource, 0, len(registry.sources))
+	for _, source := range registry.sources {
+		sources = append(sources, source)
+	}
 	registry.mu.RUnlock()
 
 	stats := make([]Stat, 0, len(sources))

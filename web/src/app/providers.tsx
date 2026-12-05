@@ -7,6 +7,8 @@
  *   - Providers: QueryClientProvider + EventsProvider
  * 연관:
  *   - web/src/lib/sse.ts — connectEvents·ConnectionStatus
+ *   - web/src/features/auth/useMe.ts — 로그인 뒤에만 스트림을 연다
+ *   - internal/platform/auth/middleware.go — /api/v1/events 가 로그인을 요구하는 쪽
  *   - web/src/lib/queryKeys.ts — 쿼리 키
  *   - web/src/app/AppShell.tsx — 이 공급자 안에서 그려지는 레이아웃
  *   - web/src/components/StatusBar.tsx — useEvents 사용처
@@ -15,14 +17,15 @@
  *   - internal/platform/sse/hub.go — system.heartbeat 의 server_time 출처
  *   - (예정 W02-02) web/src/lib/eventInvalidation.ts — 이벤트를 쿼리 무효화로 바꾸는 쪽
  *   - docs/ai-tasks/01-아키텍처.md — 3장 브라우저 캐시 정책
- *   - 지시문서: docs/ai-tasks/w01/W01-02-system-status.md
- *   - 요구사항: 없음 (기반 코드)
+ *   - 지시문서: docs/ai-tasks/w01/W01-03-login.md
+ *   - 요구사항: FR-SEC-02
  */
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { createContext, useContext, useEffect, useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
 
+import { useMe } from '../features/auth/useMe'
 import { connectEvents } from '../lib/sse'
 import type { ConnectionStatus, ServerEvent } from '../lib/sse'
 
@@ -50,11 +53,22 @@ export function useEvents(): EventsState {
 /**
  * EventsProvider 는 이벤트 스트림을 열고 그 상태를 컨텍스트로 올린다.
  * 호출: Providers. 앱이 사라질 때 연결을 정리하므로 재연결 타이머가 남지 않는다.
+ *
+ * 로그인하기 전에는 열지 않는다 — /api/v1/events 도 로그인을 요구하므로,
+ * 로그인 화면에서 열면 401 을 받고 재연결을 끝없이 되풀이한다.
+ * 로그인·로그아웃으로 사용자가 바뀌면 연결을 다시 맺는다.
  */
 export function EventsProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<EventsState>(INITIAL_EVENTS_STATE)
+  const { me } = useMe()
+  const userId = me?.user_id
 
   useEffect(() => {
+    if (!userId) {
+      setState(INITIAL_EVENTS_STATE)
+      return
+    }
+
     const onEvent = (event: ServerEvent) => {
       if (event.type !== 'system.heartbeat') return
       const data = event.data as { server_time?: string } | null
@@ -68,7 +82,7 @@ export function EventsProvider({ children }: { children: ReactNode }) {
     }
 
     return connectEvents(onEvent, onStatus)
-  }, [])
+  }, [userId])
 
   const value = useMemo(() => state, [state])
   return <EventsContext.Provider value={value}>{children}</EventsContext.Provider>

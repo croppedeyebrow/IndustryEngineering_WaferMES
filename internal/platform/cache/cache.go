@@ -10,7 +10,7 @@
 //   - internal/platform/clock/clock.go — TTL 판정에 쓰는 시계
 //   - internal/platform/cache/cache_test.go — TTL·singleflight·무효화 시험
 //   - internal/app/system_handlers.go — Stats 를 상태 API 에 싣는 쪽
-//   - (예정 W01-03) internal/platform/auth/session.go — 첫 실제 사용처 (session:{token_hash}, 60초)
+//   - internal/platform/auth/session.go — 첫 실제 사용처 (session:{token_hash}, 60초)
 //   - (예정 W02-02) internal/platform/bus/listener.go — NOTIFY 를 받아 무효화를 부르는 쪽
 //   - docs/ai-tasks/01-아키텍처.md — 3장 캐시 키·만료·무효화 표
 //   - 지시문서: docs/ai-tasks/w01/W01-02-system-status.md

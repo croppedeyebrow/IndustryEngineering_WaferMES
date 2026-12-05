@@ -4,7 +4,7 @@
 //   - TestSystemStatus_ResponseShape: 지시문서에 적힌 필드가 모두 있고 DB 가 ok
 //   - TestSystemStatus_ReportsCacheStats: 등록된 캐시 통계가 실린다
 //   - TestSystemStatus_ReportsSSEClients: 연결된 SSE 클라이언트 수가 실린다
-//   - TestRouter_RecordsRolesWithoutEnforcing: Roles 는 기록만 하고 막지 않는다 (검사는 W01-03)
+//   - TestRouter_RecordsStatusRouteAsPublic: 상태 API 는 로그인 없이 통과하는 공개 라우트다
 //   - TestNotFound_ReturnsProblemJSON: 없는 경로도 problem+json 404
 // 연관:
 //   - internal/app/system_handlers.go — 검사 대상 (상태 API)
@@ -13,6 +13,7 @@
 //   - internal/platform/cache/stats.go — 캐시 통계 출처
 //   - internal/platform/sse/hub.go — SSE 클라이언트 수 출처
 //   - internal/platform/testkit/db.go — 시험 데이터베이스
+//   - internal/platform/testkit/login.go — SSE 연결에 필요한 로그인
 //   - web/src/components/StatusBar.tsx — 이 응답을 보여주는 화면
 //   - 지시문서: docs/ai-tasks/w01/W01-02-system-status.md
 //   - 요구사항: 없음 (기반 코드)
@@ -29,10 +30,12 @@ import (
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/stretchr/testify/require"
 
 	"github.com/croppedeyebrow/IndustryEngineering_WaferMES/internal/app"
 	"github.com/croppedeyebrow/IndustryEngineering_WaferMES/internal/config"
+	"github.com/croppedeyebrow/IndustryEngineering_WaferMES/internal/platform/auth"
 	"github.com/croppedeyebrow/IndustryEngineering_WaferMES/internal/platform/cache"
 	"github.com/croppedeyebrow/IndustryEngineering_WaferMES/internal/platform/clock"
 	"github.com/croppedeyebrow/IndustryEngineering_WaferMES/internal/platform/sse"
@@ -43,13 +46,21 @@ import (
 func newTestApp(t *testing.T) (*app.App, http.Handler, *sse.Hub) {
 	t.Helper()
 
+	application, handler, hub, _ := newTestAppWithPool(t)
+	return application, handler, hub
+}
+
+// newTestAppWithPool 은 newTestApp 과 같지만 DB 풀도 함께 돌려준다 (사용자를 만들어야 하는 시험용).
+func newTestAppWithPool(t *testing.T) (*app.App, http.Handler, *sse.Hub, *pgxpool.Pool) {
+	t.Helper()
+
 	pool := testkit.NewDB(t)
 	hub := sse.NewHub(clock.Real{}, time.Hour)
 	logger := slog.New(slog.NewJSONHandler(io.Discard, nil))
 	cfg := config.Config{Addr: ":0", LogLevel: "info", Version: "test"}
 
 	application := app.New(cfg, pool, clock.Real{}, hub, logger)
-	return application, application.Handler(), hub
+	return application, application.Handler(), hub, pool
 }
 
 // TestSystemStatus_ResponseShape 는 상태 API 응답 필드를 고정한다 (지시문서 '상세 명세' 예시).
@@ -108,16 +119,19 @@ func TestSystemStatus_ReportsCacheStats(t *testing.T) {
 
 // TestSystemStatus_ReportsSSEClients 는 연결된 SSE 클라이언트 수를 보고하는지 본다.
 func TestSystemStatus_ReportsSSEClients(t *testing.T) {
-	_, handler, hub := newTestApp(t)
+	_, handler, hub, pool := newTestAppWithPool(t)
 
 	server := httptest.NewServer(handler)
 	defer server.Close()
+
+	// 이벤트 스트림은 W01-03 부터 로그인을 요구한다.
+	client, _ := testkit.LoginAs(t, pool, server, auth.RoleOperator)
 
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, server.URL+"/api/v1/events", nil)
 	require.NoError(t, err)
-	res, err := http.DefaultClient.Do(req)
+	res, err := client.Do(req)
 	require.NoError(t, err)
 	defer func() { _ = res.Body.Close() }()
 
@@ -133,9 +147,9 @@ func TestSystemStatus_ReportsSSEClients(t *testing.T) {
 	require.Equal(t, 1, got.SSEClients)
 }
 
-// TestRouter_RecordsRolesWithoutEnforcing 은 라우트 등록이 역할을 기록하되 아직 막지 않는지 본다.
-// 권한 검사는 W01-03에서 붙인다.
-func TestRouter_RecordsRolesWithoutEnforcing(t *testing.T) {
+// TestRouter_RecordsStatusRouteAsPublic 은 상태 API 가 공개 라우트로 등록돼 통과하는지 본다.
+// 감시 도구가 로그인 없이 DB 상태를 볼 수 있어야 하기 때문이다 (공개 목록은 permission_test.go 에서 확인).
+func TestRouter_RecordsStatusRouteAsPublic(t *testing.T) {
 	application, handler, _ := newTestApp(t)
 
 	routes := application.Routes()
@@ -153,7 +167,7 @@ func TestRouter_RecordsRolesWithoutEnforcing(t *testing.T) {
 
 	rec := httptest.NewRecorder()
 	handler.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/v1/system/status", nil))
-	require.Equal(t, http.StatusOK, rec.Code, "아직 권한으로 막지 않는다")
+	require.Equal(t, http.StatusOK, rec.Code, "공개 라우트는 로그인 없이 통과한다")
 }
 
 // TestNotFound_ReturnsProblemJSON 은 맞는 라우트가 없을 때도 problem+json 으로 답하는지 본다.

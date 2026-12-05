@@ -5,11 +5,13 @@
  *   - ApiError: 상태·코드·사유 배열을 담은 예외
  *   - Reason, Problem: 서버 오류 본문 타입
  *   - apiGet, apiPost: GET·POST 래퍼 (POST 는 멱등키 헤더)
+ *   - apiPostWithoutKey: 멱등키 없는 POST (인증 API 전용)
  * 연관:
  *   - internal/platform/httpx/response.go — 이 코드가 읽는 problem+json 을 쓰는 쪽
  *   - internal/platform/apperr/apperr.go — code·reasons 의 출처
  *   - internal/app/system_handlers.go — 지금 호출하는 유일한 API
  *   - web/src/components/StatusBar.tsx — apiGet 사용처
+ *   - web/src/features/auth/api.ts — apiGet·apiPostWithoutKey 사용처
  *   - web/src/lib/queryKeys.ts — 같은 API 의 쿼리 키
  *   - web/vite.config.ts — /api 를 :8080 으로 넘기는 개발 프록시
  *   - (예정 W02-02) web/src/lib/idempotency.ts — 멱등키 생성·보관
@@ -87,6 +89,24 @@ export async function apiPost<T>(path: string, body: unknown, idempotencyKey: st
       Accept: 'application/json',
       'Content-Type': 'application/json',
       'Idempotency-Key': idempotencyKey,
+    },
+    credentials: 'same-origin',
+    body: JSON.stringify(body),
+  })
+  return readResponse<T>(response)
+}
+
+/**
+ * apiPostWithoutKey 는 멱등키 없이 POST 한다 — 인증 API(로그인·로그아웃) 전용이다.
+ * 업무 쓰기 API 는 반드시 apiPost 를 쓴다. 이름을 따로 둔 이유는,
+ * 멱등키를 빼먹은 쓰기 호출이 코드 검토에서 바로 보이게 하기 위해서다.
+ */
+export async function apiPostWithoutKey<T>(path: string, body: unknown): Promise<T> {
+  const response = await fetch(API_BASE + path, {
+    method: 'POST',
+    headers: {
+      Accept: 'application/json',
+      'Content-Type': 'application/json',
     },
     credentials: 'same-origin',
     body: JSON.stringify(body),

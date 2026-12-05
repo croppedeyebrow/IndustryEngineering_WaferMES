@@ -2,15 +2,19 @@
 // 목적: 마이그레이션이 up → down → up 으로 되돌아가는지, 감사 기록이 추가 전용인지 실제 PostgreSQL 로 확인한다.
 // 기능:
 //   - TestMigrations_UpDownUp: 빈 DB에 up → down → up, 테이블 생성·삭제 확인
+//   - TestUsers_RejectsUnknownRole: 역할 이름 오타·빈 역할 거부 (검사 제약)
+//   - TestSessions_RequireExistingUser: 세션의 외래 키
 //   - TestAuditEntry_UpdateDeleteForbidden: audit_entry UPDATE·DELETE 거부 (forbid_mutation 트리거)
 //   - TestEventOutbox_InsertDefaults: event_outbox 기본값(created_at 채움, published_at NULL)
 // 연관:
 //   - db/migrations.go — 검사 대상 (embed·Up·Down·Version)
-//   - db/migrations/0001_platform.up.sql — 적용되는 스키마
+//   - db/migrations/0001_platform.up.sql — 적용되는 스키마 (감사 기록·outbox)
 //   - db/migrations/0001_platform.down.sql — 되돌리기
+//   - db/migrations/0002_auth.up.sql — 적용되는 스키마 (사용자·세션·서비스 토큰)
+//   - db/migrations/0002_auth.down.sql — 되돌리기
 //   - internal/platform/testkit/db.go — NewDB·NewEmptyDB 로 시험용 데이터베이스 준비
-//   - 지시문서: docs/ai-tasks/w01/W01-02-system-status.md
-//   - 요구사항: 없음 (기반 코드)
+//   - 지시문서: docs/ai-tasks/w01/W01-03-login.md
+//   - 요구사항: FR-SEC-02
 
 package db_test
 
@@ -25,26 +29,76 @@ import (
 	"github.com/croppedeyebrow/IndustryEngineering_WaferMES/internal/platform/testkit"
 )
 
-// TestMigrations_UpDownUp 는 0001_platform 이 적용·되돌리기·재적용되는지 증명한다.
-// 대상: db/migrations.go, db/migrations/0001_platform.{up,down}.sql.
+// migrationCount 는 지금까지 만든 마이그레이션 수다 (Version 이 돌려주는 번호).
+// 마이그레이션을 추가하면 이 값을 함께 올린다 — 올리는 것을 잊으면 이 시험이 알려준다.
+const migrationCount = uint(2)
+
+// 모든 마이그레이션이 만드는 표. down 뒤에는 하나도 남지 않아야 한다.
+var migratedTables = []string{
+	"audit_entry",   // 0001_platform
+	"event_outbox",  // 0001_platform
+	"users",         // 0002_auth
+	"sessions",      // 0002_auth
+	"service_token", // 0002_auth
+}
+
+// TestMigrations_UpDownUp 는 마이그레이션이 적용·되돌리기·재적용되는지 증명한다.
+// 대상: db/migrations.go, db/migrations/*.{up,down}.sql.
 func TestMigrations_UpDownUp(t *testing.T) {
 	url := testkit.NewEmptyDB(t)
 
 	require.NoError(t, dbmigrations.Up(url), "첫 up")
-	require.True(t, tableExists(t, url, "audit_entry"), "up 뒤 audit_entry 존재")
-	require.True(t, tableExists(t, url, "event_outbox"), "up 뒤 event_outbox 존재")
+	for _, table := range migratedTables {
+		require.True(t, tableExists(t, url, table), "up 뒤 %s 존재", table)
+	}
 
 	version, dirty, err := dbmigrations.Version(url)
 	require.NoError(t, err)
 	require.False(t, dirty, "dirty 상태가 아니어야 한다")
-	require.Equal(t, uint(1), version)
+	require.Equal(t, migrationCount, version)
 
 	require.NoError(t, dbmigrations.Down(url), "down")
-	require.False(t, tableExists(t, url, "audit_entry"), "down 뒤 audit_entry 없음")
-	require.False(t, tableExists(t, url, "event_outbox"), "down 뒤 event_outbox 없음")
+	for _, table := range migratedTables {
+		require.False(t, tableExists(t, url, table), "down 뒤 %s 없음", table)
+	}
 
 	require.NoError(t, dbmigrations.Up(url), "두 번째 up")
-	require.True(t, tableExists(t, url, "audit_entry"), "재적용 뒤 audit_entry 존재")
+	for _, table := range migratedTables {
+		require.True(t, tableExists(t, url, table), "재적용 뒤 %s 존재", table)
+	}
+}
+
+// TestUsers_RejectsUnknownRole 는 역할 이름 오타가 DB 에서 막히는지 본다.
+// 응용 코드에만 목록을 두면 오타가 그대로 저장돼 권한 검사가 조용히 빗나간다.
+func TestUsers_RejectsUnknownRole(t *testing.T) {
+	pool := testkit.NewDB(t)
+	ctx := context.Background()
+
+	_, err := pool.Exec(ctx, `
+		INSERT INTO users (id, display_name, password_hash, roles)
+		VALUES ('op01', '작업자1', 'x', ARRAY['OPERATOR']::text[])`)
+	require.NoError(t, err, "목록에 있는 역할은 허용된다")
+
+	_, err = pool.Exec(ctx, `
+		INSERT INTO users (id, display_name, password_hash, roles)
+		VALUES ('op02', '작업자2', 'x', ARRAY['OPERATER']::text[])`)
+	require.Error(t, err, "오타 난 역할은 검사 제약이 막아야 한다")
+
+	_, err = pool.Exec(ctx, `
+		INSERT INTO users (id, display_name, password_hash, roles)
+		VALUES ('op03', '작업자3', 'x', ARRAY[]::text[])`)
+	require.Error(t, err, "역할이 없는 사용자는 만들 수 없다")
+}
+
+// TestSessions_RequireExistingUser 는 세션이 없는 사용자를 가리킬 수 없는지 본다.
+func TestSessions_RequireExistingUser(t *testing.T) {
+	pool := testkit.NewDB(t)
+	ctx := context.Background()
+
+	_, err := pool.Exec(ctx, `
+		INSERT INTO sessions (token_hash, user_id, expires_at)
+		VALUES (decode('00', 'hex'), '없는사람', now())`)
+	require.Error(t, err, "외래 키가 막아야 한다")
 }
 
 // TestAuditEntry_UpdateDeleteForbidden 은 감사 기록이 추가 전용임을 증명한다 (CLAUDE.md 절대 규칙).

@@ -3,13 +3,14 @@
 // 기능:
 //   - Reason: 위반 사유 하나 (코드·작업자가 읽는 문장·연락할 역할)
 //   - Error: 상태·코드·메시지·사유 배열·부가 정보
-//   - New, Validation, NotFound, Conflict, VersionConflict, Unprocessable, LockTimeout: 생성 함수
+//   - New, Validation, Unauthenticated, PermissionDenied, NotFound, VersionConflict, Unprocessable, LockTimeout: 생성 함수
 //   - As: 오류 사슬에서 *Error 를 꺼낸다
 //   - Code* 상수: 00-공통규칙 3장 사유 코드 중 기반 코드에서 쓰는 것
 // 연관:
 //   - internal/platform/apperr/doc.go — 패키지 문서 주석
 //   - internal/platform/httpx/response.go — WriteProblem 이 이 타입을 problem+json 으로 바꾼다
 //   - internal/platform/db/errors.go — PostgreSQL 오류를 LockTimeout 등으로 매핑
+//   - internal/platform/auth/middleware.go — Unauthenticated·PermissionDenied 를 쓰는 쪽
 //   - internal/platform/httpx/decode.go — 요청 본문 오류를 Validation 으로 만든다
 //   - internal/platform/httpx/httpx_test.go — 응답 모양 시험
 //   - web/src/lib/api.ts — 이 응답을 ApiError 로 읽는 브라우저 쪽
@@ -36,6 +37,10 @@ const (
 	CodeVersionConflict = "VERSION_CONFLICT"
 	// CodeLockTimeout 은 잠금 대기 3초를 넘겼을 때 쓴다 (503, 재시도 가능).
 	CodeLockTimeout = "LOCK_TIMEOUT"
+	// CodeUnauthenticated 는 로그인이 필요할 때 쓴다 (401).
+	CodeUnauthenticated = "UNAUTHENTICATED"
+	// CodePermissionDenied 는 로그인은 했으나 역할이 모자랄 때 쓴다 (403).
+	CodePermissionDenied = "PERMISSION_DENIED"
 )
 
 // Reason 은 거절 사유 하나다.
@@ -96,6 +101,22 @@ func (e *Error) WithDetail(key string, value any) *Error {
 // 호출: httpx.DecodeJSON, 핸들러의 경로·질의 파라미터 검사.
 func Validation(message string) *Error {
 	return New(http.StatusBadRequest, CodeValidationFailed, message)
+}
+
+// Unauthenticated 는 인증 없음(401 UNAUTHENTICATED)을 만든다.
+// 호출: internal/platform/auth 의 인증 미들웨어, 로그인 핸들러.
+// 로그인 실패에도 이 오류를 쓴다 — 사용자 없음과 비밀번호 틀림을 구별할 수 있으면
+// 아이디 목록을 캐낼 수 있기 때문이다.
+func Unauthenticated() *Error {
+	return New(http.StatusUnauthorized, CodeUnauthenticated, "로그인이 필요합니다")
+}
+
+// PermissionDenied 는 권한 부족(403 PERMISSION_DENIED)을 만든다.
+// 호출: internal/platform/auth 의 권한 미들웨어. need 는 Detail["need"] 에 담겨
+// 화면이 "누구에게 요청하라"고 안내할 수 있게 한다.
+func PermissionDenied(need []string) *Error {
+	return New(http.StatusForbidden, CodePermissionDenied, "이 작업을 할 권한이 없습니다").
+		WithDetail("need", need)
 }
 
 // NotFound 는 대상 없음(404 NOT_FOUND)을 만든다. entity 는 Detail["entity"] 에 담긴다.

@@ -39,3 +39,36 @@ type EventOutbox struct {
 	// 재발행(outbox 폴링)을 붙이는 V1 용 자리. MVP 에서는 항상 NULL 이다.
 	PublishedAt pgtype.Timestamptz `json:"published_at"`
 }
+
+// 사람이 아닌 호출자(가상 장비·배치)용 토큰. /internal/v1/ 에서만 쓴다.
+type ServiceToken struct {
+	// 토큰 이름 (예: sim01). 감사 기록의 actor 로 쓴다.
+	ID string `json:"id"`
+	// Bearer 토큰의 sha256 (32바이트)
+	TokenHash []byte   `json:"token_hash"`
+	Roles     []string `json:"roles"`
+	Active    bool     `json:"active"`
+}
+
+// 로그인 세션. 쿠키에는 평문 토큰, 여기에는 그 sha256 만 둔다 — DB 가 새도 쿠키를 만들 수 없게 하려고.
+type Session struct {
+	// 쿠키 토큰의 sha256 (32바이트)
+	TokenHash []byte `json:"token_hash"`
+	UserID    string `json:"user_id"`
+	// 만료 시각. 판단은 응용 코드가 clock.Clock 으로 하고, SQL now() 로 하지 않는다.
+	ExpiresAt pgtype.Timestamptz `json:"expires_at"`
+}
+
+// 시스템을 쓰는 사람. 비밀번호 변경·사용자 관리 화면은 MVP 범위가 아니다 (CLI 로 넣는다).
+type User struct {
+	// 로그인 아이디 (예: op01). 감사 기록의 actor 로도 쓴다.
+	ID string `json:"id"`
+	// 화면에 보여줄 이름
+	DisplayName string `json:"display_name"`
+	// argon2id PHC 문자열. 평문·가역 암호는 저장하지 않는다.
+	PasswordHash string `json:"password_hash"`
+	// 가진 역할 전부. 라우트는 이 중 하나라도 맞으면 통과한다.
+	Roles []string `json:"roles"`
+	// false 면 로그인할 수 없다 (이미 있는 세션도 거절된다).
+	Active bool `json:"active"`
+}

@@ -1,7 +1,7 @@
 <!--
 파일: .github/pull_request_template.md
 목적: PR 본문 형식을 통일한다.
-기능: 작업·변경·확인·리뷰 포인트·소요 시간 칸
+기능: 작업·변경·확인·리뷰 포인트 칸
 연관:
   - docs/ai-tasks/00-공통규칙.md — 2장 PR 규칙, 5장 완료 정의
   - 지시문서: docs/ai-tasks/w01/W01-01-repo-bootstrap.md
@@ -36,6 +36,3 @@
 - 잠금 순서:
 - 만들지 않은 것:
 
-## 소요 시간
-
-계획 h / 실제 h

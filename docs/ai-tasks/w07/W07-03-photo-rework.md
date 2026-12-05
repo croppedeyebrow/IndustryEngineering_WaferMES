@@ -228,4 +228,4 @@ docs/ai-tasks/00-공통규칙.md, docs/ai-tasks/01-아키텍처.md, docs/ai-task
 - [ ] ORM·쿼리 빌더 없음, 판정 경로가 캐시를 읽지 않음
 - [ ] 모든 새·수정 파일 헤더 주석·함수 문서 주석, `task check-headers` 통과, 연관 기존 파일 헤더 갱신
 - [ ] 00-공통규칙 5장 완료 정의 충족, Squash merge, 브랜치 삭제
-- [ ] `docs/ai-tasks/진척.md`에 실제 시간 기록
+- [ ] 병합 뒤 `docs/ai-tasks/진척.md` 상태를 `병합`으로 갱신

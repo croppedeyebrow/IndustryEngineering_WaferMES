@@ -7,7 +7,7 @@
   - docs/ai-tasks/00-초기설정-명령.md — 초기 구조 명령
   - docs/ai-tasks/00-공통규칙.md — 공통 규칙
   - docs/ai-tasks/01-아키텍처.md — 아키텍처
-  - docs/ai-tasks/진척.md — 실제 시간 기록
+  - docs/ai-tasks/진척.md — 작업 상태 현황판·주간 메모·마일스톤
   - docs/ai-tasks/w01/README.md — 1주차
   - docs/ai-tasks/w02/README.md — 2주차
   - docs/ai-tasks/w03/README.md — 3주차
@@ -46,7 +46,7 @@
 ## 쓰는 방법
 
 1. 작업 문서 맨 아래 **"AI에게 줄 지시문"**을 복사해 AI 세션을 시작한다. 한 세션에 작업 하나.
-2. AI가 끝내면 사람이 리뷰(00-공통규칙 7장) — 특히 **화면까지 들어왔는지** 브라우저로 확인 → Squash merge → [진척.md](진척.md) 기록.
+2. AI가 끝내면 사람이 리뷰(00-공통규칙 7장) — 특히 **화면까지 들어왔는지** 브라우저로 확인 → Squash merge → [진척.md](진척.md) 상태를 `병합`으로 갱신.
 3. 주말에 주차 README의 "주말 점검" 확인.
 
 ## 브랜치 규칙

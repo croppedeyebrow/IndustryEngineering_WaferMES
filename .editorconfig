@@ -1,0 +1,30 @@
+# 파일: .editorconfig
+# 목적: 편집기마다 다른 들여쓰기·줄바꿈 설정을 저장소 기준으로 통일한다 (윈도우에서 작업해도 LF).
+# 기능: 모든 파일 LF·UTF-8, Go 탭, TS·YAML 스페이스 2, SQL·Python 스페이스 4, PowerShell CRLF
+# 연관:
+#   - .gitattributes — git 쪽 줄바꿈 고정 (이 파일은 편집기 쪽)
+#   - .golangci.yml — gofmt·goimports 포맷터가 Go 들여쓰기를 강제
+#   - 지시문서: docs/ai-tasks/w01/W01-01-repo-bootstrap.md
+#   - 요구사항: 없음 (기반 코드)
+
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = space
+indent_size = 2
+
+[*.go]
+indent_style = tab
+
+[*.{sql,py}]
+indent_size = 4
+
+[*.ps1]
+end_of_line = crlf
+
+[*.md]
+trim_trailing_whitespace = false

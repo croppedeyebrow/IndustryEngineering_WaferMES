@@ -18,7 +18,7 @@
 | 브랜치 | `feat/w08-01-material` |
 | 주차 | 8주차 (01/25 ~ 01/31) — 자재·WIP 현황·이력 검증 |
 | 계획 시간 | 5h |
-| 선행 작업 (main 병합 필요) | [W07-03](../w07/W07-03-photo-rework.md) `feat/w07-03-photo-rework` |
+| 선행 작업 (master 병합 필요) | [W07-03](../w07/W07-03-photo-rework.md) `feat/w07-03-photo-rework` |
 | 관련 요구사항·시험 | FR-MAT-01·04·05 (간소화) / TC-MAT-001, 002, 004 |
 
 ## 목표
@@ -216,7 +216,7 @@ task test-concurrency ROUNDS=100
 ```
 docs/ai-tasks/00-공통규칙.md, docs/ai-tasks/01-아키텍처.md, docs/ai-tasks/w08/W08-01-material.md 를 끝까지 읽어.
 
-1. git switch main && git pull --ff-only && git switch -c feat/w08-01-material
+1. git switch master && git pull --ff-only && git switch -c feat/w08-01-material
 2. '수용 기준'을 시험 코드로 먼저 작성하고 실패를 확인해.
 3. '계층별 구성' 6칸(DB·백엔드·캐싱·통신·프론트·시험)을 이 브랜치 하나에서 모두 완성해. 백엔드만 하고 화면을 미루지 마.
 4. ORM·쿼리 빌더는 쓰지 말고 SQL은 db/queries/*.sql 에 직접 써서 sqlc로 생성해.

@@ -1,0 +1,94 @@
+# 파일: Taskfile.yml
+# 목적: 개발·검사 명령을 한 곳에 모아 윈도우 로컬과 리눅스 CI가 똑같은 명령을 쓰게 한다 (Makefile 대신).
+# 기능: db-up, db-down, psql, gen, lint, check-headers, test, test-race, test-web,
+#       test-concurrency, test-chaos, run, web-dev, dev, build
+# 연관:
+#   - deploy/compose.dev.yml — db-up·db-down·psql 대상 (서비스 이름 db)
+#   - sqlc.yaml — gen 이 Docker 안 sqlc 에 넘기는 설정
+#   - .golangci.yml — lint 규칙
+#   - scripts/check_headers.py — check-headers·lint 가 실행
+#   - cmd/wafermes/main.go — run·build 대상
+#   - web/package.json — test-web·web-dev·build 가 쓰는 npm 스크립트
+#   - .github/workflows/ci.yml — CI가 같은 태스크를 호출 (test-race)
+#   - (예정 W04-01) test/concurrency/trackin_test.go — test-concurrency 대상
+#   - (예정 W06-03) test/chaos/restart_test.go — test-chaos 대상
+#   - 지시문서: docs/ai-tasks/w01/W01-01-repo-bootstrap.md
+#   - 요구사항: 없음 (기반 코드)
+
+version: '3'
+
+vars:
+  ROUNDS: '{{.ROUNDS | default "20"}}'
+  # sqlc 는 윈도우 네이티브 설치가 까다로워 Docker 이미지로 실행한다. 버전은 고정한다.
+  SQLC_IMAGE: sqlc/sqlc:1.31.1
+
+tasks:
+  db-up:
+    desc: 개발 PostgreSQL 16 을 띄운다 (호스트 포트 55432)
+    cmds: ['docker compose -f deploy/compose.dev.yml up -d --wait']
+
+  db-down:
+    desc: 개발 DB 를 내린다
+    cmds: ['docker compose -f deploy/compose.dev.yml down']
+
+  psql:
+    desc: 컨테이너 안 psql 로 개발 DB 에 붙는다 (task psql -- -c "select 1")
+    cmds: ['docker compose -f deploy/compose.dev.yml exec db psql -U wafermes -d wafermes {{.CLI_ARGS}}']
+
+  gen:
+    desc: db/queries 의 SQL 에서 Go 코드를 생성한다 (Docker 안 sqlc)
+    cmds: ['docker run --rm -v "{{.USER_WORKING_DIR}}:/src" -w /src {{.SQLC_IMAGE}} generate']
+
+  check-headers:
+    desc: 모든 파일의 헤더 주석을 검사한다
+    cmds: ['python scripts/check_headers.py']
+
+  lint:
+    desc: golangci-lint + 헤더 주석 검사
+    cmds:
+      - golangci-lint run ./...
+      - task: check-headers
+
+  test:
+    desc: Go 시험 (로컬 윈도우 — race 없음)
+    cmds: ['go test -count=1 ./...']
+
+  test-race:
+    desc: 경쟁 탐지 포함 Go 시험 (리눅스 CI 또는 C 컴파일러가 있을 때)
+    cmds: ['go test -race -count=1 ./...']
+
+  test-web:
+    desc: 프론트 타입 검사 + Vitest
+    dir: web
+    cmds:
+      - npm run typecheck
+      - npm test
+
+  test-concurrency:
+    desc: 동시성 시험 (task test-concurrency ROUNDS=1000)
+    env: { ROUNDS: '{{.ROUNDS}}' }
+    cmds: ['go test -count=1 -tags concurrency ./test/concurrency/...']
+
+  test-chaos:
+    desc: 강제 종료 시험 (W06-03 이후)
+    cmds: ['go test -count=1 -tags chaos ./test/chaos/...']
+
+  run:
+    desc: 백엔드 실행
+    cmds: ['go run ./cmd/wafermes serve']
+
+  web-dev:
+    desc: Vite 개발 서버 (http://localhost:5173)
+    dir: web
+    cmds: ['npm run dev']
+
+  dev:
+    desc: 백엔드와 프론트를 함께 띄운다
+    deps: [run, web-dev]
+
+  build:
+    desc: 화면 빌드 후 실행 파일 생성 (bin/wafermes)
+    cmds:
+      - npm --prefix web ci
+      - npm --prefix web run build
+      - go build -o bin/wafermes{{exeExt}} ./cmd/wafermes

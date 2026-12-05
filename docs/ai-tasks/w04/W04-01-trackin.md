@@ -18,7 +18,7 @@
 | 브랜치 | `feat/w04-01-trackin` |
 | 주차 | 4주차 (12/28 ~ 01/03) — Track-in 실행 ★ |
 | 계획 시간 | 10h |
-| 선행 작업 (main 병합 필요) | [W03-02](../w03/W03-02-lot-detail.md) `feat/w03-02-lot-detail` |
+| 선행 작업 (master 병합 필요) | [W03-02](../w03/W03-02-lot-detail.md) `feat/w03-02-lot-detail` |
 | 관련 요구사항·시험 | FR-EXE-01~05 / TC-EXE-001~006 |
 
 ## 목표
@@ -303,7 +303,7 @@ task test-concurrency ROUNDS=1000
 ```
 docs/ai-tasks/00-공통규칙.md, docs/ai-tasks/01-아키텍처.md, docs/ai-tasks/w04/W04-01-trackin.md 를 끝까지 읽어.
 
-1. git switch main && git pull --ff-only && git switch -c feat/w04-01-trackin
+1. git switch master && git pull --ff-only && git switch -c feat/w04-01-trackin
 2. '수용 기준'을 시험 코드로 먼저 작성하고 실패를 확인해.
 3. '계층별 구성' 6칸(DB·백엔드·캐싱·통신·프론트·시험)을 이 브랜치 하나에서 모두 완성해. 백엔드만 하고 화면을 미루지 마.
 4. ORM·쿼리 빌더는 쓰지 말고 SQL은 db/queries/*.sql 에 직접 써서 sqlc로 생성해.

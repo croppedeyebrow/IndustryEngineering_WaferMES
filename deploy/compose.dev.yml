@@ -1,0 +1,33 @@
+# 파일: deploy/compose.dev.yml
+# 목적: 개발용 PostgreSQL 16 을 호스트 포트 55432 로 띄운다 (기본 5432 와 겹치지 않게).
+# 기능: db 서비스, 이름 있는 볼륨, pg_isready 헬스체크
+# 연관:
+#   - Taskfile.yml — task db-up / db-down / psql 이 이 파일과 서비스 이름 db 에 의존
+#   - .env.example — WAFERMES_DB_URL 이 이 서비스를 가리킨다
+#   - (예정 W01-02) db/migrations/0001_init.up.sql — 이 DB 에 적용할 스키마
+#   - 지시문서: docs/ai-tasks/w01/W01-01-repo-bootstrap.md
+#   - 요구사항: 없음 (기반 코드)
+
+name: wafermes-dev
+
+services:
+  db:                                    # 이름 고정: Taskfile 의 psql·db-up 이 이 이름을 쓴다
+    image: postgres:16
+    container_name: wafermes-db
+    environment:
+      POSTGRES_USER: wafermes
+      POSTGRES_PASSWORD: wafermes
+      POSTGRES_DB: wafermes
+      # 정렬을 결정적으로 만들려고 C 로케일로 초기화한다 (시험 결과가 OS 로케일에 흔들리지 않게)
+      POSTGRES_INITDB_ARGS: "--locale=C --encoding=UTF8"
+    ports: ["55432:5432"]
+    volumes: ["wafermes-pg:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U wafermes -d wafermes"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    restart: unless-stopped
+
+volumes:
+  wafermes-pg:

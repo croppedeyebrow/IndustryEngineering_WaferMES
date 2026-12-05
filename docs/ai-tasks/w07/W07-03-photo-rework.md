@@ -18,7 +18,7 @@
 | 브랜치 | `feat/w07-03-photo-rework` |
 | 주차 | 7주차 (01/18 ~ 01/24) — Q-time 이중 방어·재작업 |
 | 계획 시간 | 3h |
-| 선행 작업 (main 병합 필요) | [W07-02](../w07/W07-02-qtime-guard-reclean.md) `feat/w07-02-qtime-guard-reclean` |
+| 선행 작업 (master 병합 필요) | [W07-02](../w07/W07-02-qtime-guard-reclean.md) `feat/w07-02-qtime-guard-reclean` |
 | 관련 요구사항·시험 | FR-RW-01~03 / TC-RW-001~003, 시나리오 ③ |
 
 ## 목표
@@ -212,7 +212,7 @@ task lint test test-web check-headers
 ```
 docs/ai-tasks/00-공통규칙.md, docs/ai-tasks/01-아키텍처.md, docs/ai-tasks/w07/W07-03-photo-rework.md 를 끝까지 읽어.
 
-1. git switch main && git pull --ff-only && git switch -c feat/w07-03-photo-rework
+1. git switch master && git pull --ff-only && git switch -c feat/w07-03-photo-rework
 2. '수용 기준'을 시험 코드로 먼저 작성하고 실패를 확인해.
 3. '계층별 구성' 6칸(DB·백엔드·캐싱·통신·프론트·시험)을 이 브랜치 하나에서 모두 완성해. 백엔드만 하고 화면을 미루지 마.
 4. ORM·쿼리 빌더는 쓰지 말고 SQL은 db/queries/*.sql 에 직접 써서 sqlc로 생성해.

@@ -17,7 +17,7 @@
 | 브랜치 | `chore/w01-01-repo-bootstrap` |
 | 주차 | 1주차 (12/07 ~ 12/13) — 기반 슬라이스: 부트스트랩·시스템 상태·로그인 |
 | 계획 시간 | 3h |
-| 선행 작업 (main 병합 필요) | 없음 |
+| 선행 작업 (master 병합 필요) | 없음 |
 | 관련 요구사항·시험 | — |
 
 ## 목표
@@ -119,7 +119,7 @@ task web-dev                              # http://localhost:5173
 
 ### 실행 순서
 
-`docs/ai-tasks/00-초기설정-명령.md`를 순서대로 실행한다. **1단계 레포 연결(클론·첫 push·main 보호)은 이 브랜치를 만들기 전에 main에서 끝낸다.** 2단계는 점검 스크립트를 먼저 돌리고 `없음`·`버전 낮음` 항목만 설치한다 (이미 설치된 언어는 건너뜀). 설치 후 점검 스크립트 재실행 결과(모두 OK)를 PR 본문에 붙인다. `go.mod`의 go 지시어와 CI의 Go·Node 버전은 그 결과의 로컬 버전에 맞춘다.
+`docs/ai-tasks/00-초기설정-명령.md`를 순서대로 실행한다. **1단계 레포 연결(클론·첫 push·master 보호)은 이 브랜치를 만들기 전에 master에서 끝낸다.** 2단계는 점검 스크립트를 먼저 돌리고 `없음`·`버전 낮음` 항목만 설치한다 (이미 설치된 언어는 건너뜀). 설치 후 점검 스크립트 재실행 결과(모두 OK)를 PR 본문에 붙인다. `go.mod`의 go 지시어와 CI의 Go·Node 버전은 그 결과의 로컬 버전에 맞춘다.
 
 ### Taskfile.yml (Makefile 대신 — 윈도우·리눅스 공용)
 
@@ -239,7 +239,7 @@ WAFERMES_COOKIE_SECURE=false
 - [ ] `.env`를 지운 상태에서도 `task test` 통과 (CI와 같은 조건)
 - [ ] `npm run typecheck`가 `tsc -b`이고, 일부러 타입 오류를 넣으면 실패함
 - [ ] `go run ./cmd/wafermes help` 출력
-- [ ] 레포 main에 README·.gitignore 첫 커밋 존재, main 보호 규칙 켜짐, 이 작업은 PR로 병합
+- [ ] 레포 master에 README·.gitignore 첫 커밋 존재, master 보호 규칙 켜짐, 이 작업은 PR로 병합
 - [ ] CI 세 job 녹색
 - [ ] 헤더 없는 임시 파일·없는 연관 경로 → 검사기 실패 (pytest로 확인)
 - [ ] `go.mod`에 ORM·쿼리 빌더 없음
@@ -264,7 +264,7 @@ python -m pytest scripts -q
 ```
 docs/ai-tasks/00-공통규칙.md, docs/ai-tasks/01-아키텍처.md, docs/ai-tasks/w01/W01-01-repo-bootstrap.md 를 끝까지 읽어.
 
-1. git switch main && git pull --ff-only && git switch -c chore/w01-01-repo-bootstrap
+1. git switch master && git pull --ff-only && git switch -c chore/w01-01-repo-bootstrap
 2. '수용 기준'을 시험 코드로 먼저 작성하고 실패를 확인해.
 3. '계층별 구성' 6칸(DB·백엔드·캐싱·통신·프론트·시험)을 이 브랜치 하나에서 모두 완성해. 백엔드만 하고 화면을 미루지 마.
 4. ORM·쿼리 빌더는 쓰지 말고 SQL은 db/queries/*.sql 에 직접 써서 sqlc로 생성해.

@@ -18,7 +18,7 @@
 | 브랜치 | `feat/w09-01-demo-release` |
 | 주차 | 9주차 (02/01 ~ 02/07) — 데모·릴리스 |
 | 계획 시간 | 5h |
-| 선행 작업 (main 병합 필요) | [W08-03](../w08/W08-03-timeline-verify.md) `feat/w08-03-timeline-verify` |
+| 선행 작업 (master 병합 필요) | [W08-03](../w08/W08-03-timeline-verify.md) `feat/w08-03-timeline-verify` |
 | 관련 요구사항·시험 | — |
 
 ## 목표
@@ -221,7 +221,7 @@ task build
 ```
 docs/ai-tasks/00-공통규칙.md, docs/ai-tasks/01-아키텍처.md, docs/ai-tasks/w09/W09-01-demo-release.md 를 끝까지 읽어.
 
-1. git switch main && git pull --ff-only && git switch -c feat/w09-01-demo-release
+1. git switch master && git pull --ff-only && git switch -c feat/w09-01-demo-release
 2. '수용 기준'을 시험 코드로 먼저 작성하고 실패를 확인해.
 3. '계층별 구성' 6칸(DB·백엔드·캐싱·통신·프론트·시험)을 이 브랜치 하나에서 모두 완성해. 백엔드만 하고 화면을 미루지 마.
 4. ORM·쿼리 빌더는 쓰지 말고 SQL은 db/queries/*.sql 에 직접 써서 sqlc로 생성해.

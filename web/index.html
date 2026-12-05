@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <!--
+      파일: web/index.html
+      목적: Vite 가 쓰는 유일한 HTML 문서. React 앱이 붙을 #root 를 둔다.
+      기능: #root div, /src/main.tsx 모듈 로드, 파비콘
+      연관:
+        - web/src/main.tsx — 이 문서의 #root 에 앱을 붙인다
+        - web/vite.config.ts — 이 문서를 진입점으로 쓰는 설정
+        - 지시문서: docs/ai-tasks/w01/W01-01-repo-bootstrap.md
+        - 요구사항: 없음 (기반 코드)
+    -->
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>WaferMES</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

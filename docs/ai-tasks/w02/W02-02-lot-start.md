@@ -18,7 +18,7 @@
 | 브랜치 | `feat/w02-02-lot-start` |
 | 주차 | 2주차 (12/14 ~ 12/20) — 기준정보 보기·LOT 투입 |
 | 계획 시간 | 8h |
-| 선행 작업 (main 병합 필요) | [W02-01](../w02/W02-01-route-view.md) `feat/w02-01-route-view` |
+| 선행 작업 (master 병합 필요) | [W02-01](../w02/W02-01-route-view.md) `feat/w02-01-route-view` |
 | 관련 요구사항·시험 | FR-LOT-01~03, FR-SEC-01, FR-SEC-03 / TC-LOT-001~003, TC-SEC-003 |
 
 ## 목표
@@ -290,7 +290,7 @@ task dev  # 두 브라우저로 실시간 확인
 ```
 docs/ai-tasks/00-공통규칙.md, docs/ai-tasks/01-아키텍처.md, docs/ai-tasks/w02/W02-02-lot-start.md 를 끝까지 읽어.
 
-1. git switch main && git pull --ff-only && git switch -c feat/w02-02-lot-start
+1. git switch master && git pull --ff-only && git switch -c feat/w02-02-lot-start
 2. '수용 기준'을 시험 코드로 먼저 작성하고 실패를 확인해.
 3. '계층별 구성' 6칸(DB·백엔드·캐싱·통신·프론트·시험)을 이 브랜치 하나에서 모두 완성해. 백엔드만 하고 화면을 미루지 마.
 4. ORM·쿼리 빌더는 쓰지 말고 SQL은 db/queries/*.sql 에 직접 써서 sqlc로 생성해.

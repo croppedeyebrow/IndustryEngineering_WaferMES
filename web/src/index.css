@@ -1,0 +1,41 @@
+/**
+ * 파일: web/src/index.css
+ * 목적: 앱 전체의 기본 글꼴·색·여백만 정한다 (화면별 스타일은 각 컴포넌트에서).
+ * 기능: :root 색·글꼴 변수, body·main·h1 기본 스타일
+ * 연관:
+ *   - web/src/main.tsx — 이 파일을 불러온다
+ *   - web/src/App.tsx — 이 스타일을 쓰는 최상위 화면
+ *   - 지시문서: docs/ai-tasks/w01/W01-01-repo-bootstrap.md
+ *   - 요구사항: 없음 (기반 코드)
+ */
+
+:root {
+  --text: #1b1b1f;
+  --bg: #ffffff;
+  --border: #d9d9e0;
+  --sans: system-ui, 'Segoe UI', 'Malgun Gothic', Roboto, sans-serif;
+
+  color-scheme: light;
+  font-family: var(--sans);
+  line-height: 1.5;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  color: var(--text);
+  background: var(--bg);
+}
+
+main {
+  padding: 16px 24px;
+}
+
+h1 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+}

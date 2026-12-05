@@ -18,7 +18,7 @@
 | 브랜치 | `feat/w08-03-timeline-verify` |
 | 주차 | 8주차 (01/25 ~ 01/31) — 자재·WIP 현황·이력 검증 |
 | 계획 시간 | 6h |
-| 선행 작업 (main 병합 필요) | [W08-02](../w08/W08-02-wip.md) `feat/w08-02-wip` |
+| 선행 작업 (master 병합 필요) | [W08-02](../w08/W08-02-wip.md) `feat/w08-02-wip` |
 | 관련 요구사항·시험 | FR-WIP-02, FR-OPS-03 / TC-WIP-002 |
 
 ## 목표
@@ -259,7 +259,7 @@ go run ./cmd/wafermes verify
 ```
 docs/ai-tasks/00-공통규칙.md, docs/ai-tasks/01-아키텍처.md, docs/ai-tasks/w08/W08-03-timeline-verify.md 를 끝까지 읽어.
 
-1. git switch main && git pull --ff-only && git switch -c feat/w08-03-timeline-verify
+1. git switch master && git pull --ff-only && git switch -c feat/w08-03-timeline-verify
 2. '수용 기준'을 시험 코드로 먼저 작성하고 실패를 확인해.
 3. '계층별 구성' 6칸(DB·백엔드·캐싱·통신·프론트·시험)을 이 브랜치 하나에서 모두 완성해. 백엔드만 하고 화면을 미루지 마.
 4. ORM·쿼리 빌더는 쓰지 말고 SQL은 db/queries/*.sql 에 직접 써서 sqlc로 생성해.

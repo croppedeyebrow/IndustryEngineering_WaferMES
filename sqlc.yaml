@@ -1,0 +1,22 @@
+# 파일: sqlc.yaml
+# 목적: 손으로 쓴 SQL(db/queries)에서 타입 안전한 Go 코드를 생성한다 (ORM 대신).
+# 기능: PostgreSQL 엔진, pgx/v5 드라이버, 생성 위치 지정
+# 연관:
+#   - db/queries/*.sql — 입력 쿼리
+#   - db/migrations/*.up.sql — 스키마
+#   - (예정 W01-02) internal/platform/db/gen/db.go — 생성물 (package dbgen)
+#   - Taskfile.yml — task gen (Docker 로 sqlc 실행)
+#   - 지시문서: docs/ai-tasks/w01/W01-01-repo-bootstrap.md
+#   - 요구사항: 없음 (기반 코드)
+version: "2"
+sql:
+  - engine: postgresql
+    queries: db/queries
+    schema: db/migrations
+    gen:
+      go:
+        package: dbgen
+        out: internal/platform/db/gen
+        sql_package: pgx/v5
+        emit_json_tags: true
+        emit_empty_slices: true

@@ -18,7 +18,7 @@
 | 브랜치 | `feat/w05-02-measurement` |
 | 주차 | 5주차 (01/04 ~ 01/10) — 장비 완료·Track-out·계측 |
 | 계획 시간 | 6h |
-| 선행 작업 (main 병합 필요) | [W05-01](../w05/W05-01-trackout.md) `feat/w05-01-trackout` |
+| 선행 작업 (master 병합 필요) | [W05-01](../w05/W05-01-trackout.md) `feat/w05-01-trackout` |
 | 관련 요구사항·시험 | FR-EXE-07 / TC-EXE-008 |
 
 ## 목표
@@ -218,7 +218,7 @@ task gen lint test test-web check-headers
 ```
 docs/ai-tasks/00-공통규칙.md, docs/ai-tasks/01-아키텍처.md, docs/ai-tasks/w05/W05-02-measurement.md 를 끝까지 읽어.
 
-1. git switch main && git pull --ff-only && git switch -c feat/w05-02-measurement
+1. git switch master && git pull --ff-only && git switch -c feat/w05-02-measurement
 2. '수용 기준'을 시험 코드로 먼저 작성하고 실패를 확인해.
 3. '계층별 구성' 6칸(DB·백엔드·캐싱·통신·프론트·시험)을 이 브랜치 하나에서 모두 완성해. 백엔드만 하고 화면을 미루지 마.
 4. ORM·쿼리 빌더는 쓰지 말고 SQL은 db/queries/*.sql 에 직접 써서 sqlc로 생성해.

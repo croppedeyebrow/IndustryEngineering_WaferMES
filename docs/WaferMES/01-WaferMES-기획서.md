@@ -676,7 +676,7 @@ flowchart LR
     end
     PC -->|"git push (브랜치)"| GH["GitHub<br/>IndustryEngineering_WaferMES"]
     GH --> CI["GitHub Actions<br/>ubuntu-latest<br/>lint · test -race · 동시성 · web · 헤더"]
-    CI -->|"녹색 + PR"| MAIN["main (보호)"]
+    CI -->|"녹색 + PR"| MASTER["master (보호)"]
 ```
 
 | 항목 | 값 |
@@ -689,7 +689,7 @@ flowchart LR
 | 컨테이너 | Docker Desktop (PostgreSQL, 시험 DB, sqlc) |
 | CI | GitHub Actions ubuntu-latest — 로컬 윈도우 + CI 리눅스 두 OS 검증, `-race`는 CI에서 |
 | 줄바꿈 | LF 고정 (`.gitattributes`) |
-| 브랜치 | main 보호, 작업마다 브랜치 → PR → Squash merge |
+| 브랜치 | master 보호, 작업마다 브랜치 → PR → Squash merge |
 
 ### 기술 선택
 

@@ -1,0 +1,32 @@
+# 파일: .golangci.yml
+# 목적: Go 린트 규칙을 저장소 하나로 고정해 로컬(윈도우)과 CI(리눅스)가 같은 기준으로 검사한다.
+# 기능: errcheck·govet·staticcheck·unused·revive 린터, gofmt·goimports 포맷터, 생성물 폴더 제외
+# 연관:
+#   - Taskfile.yml — task lint 가 golangci-lint run 실행
+#   - .github/workflows/ci.yml — go job 이 같은 설정으로 실행
+#   - .editorconfig — Go 탭 들여쓰기 (gofmt 와 같은 기준)
+#   - cmd/wafermes/main.go — 검사 대상
+#   - 지시문서: docs/ai-tasks/w01/W01-01-repo-bootstrap.md
+#   - 요구사항: 없음 (기반 코드)
+version: "2"
+
+linters:
+  default: none
+  enable:
+    - errcheck
+    - govet
+    - staticcheck
+    - unused
+    - revive
+  exclusions:
+    generated: lax
+    paths:
+      - internal/platform/db/gen
+
+formatters:
+  enable:
+    - gofmt
+    - goimports
+  exclusions:
+    paths:
+      - internal/platform/db/gen

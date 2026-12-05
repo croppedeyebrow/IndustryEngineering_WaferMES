@@ -162,7 +162,7 @@ gantt
 - [ ] 도구 점검 스크립트 모든 줄 OK (PR에 출력 첨부), 이미 있던 언어는 재설치하지 않음
 - [ ] `task lint test test-web check-headers` 녹색
 - [ ] `go run ./cmd/wafermes help` 출력
-- [ ] 레포 main에 README·.gitignore 첫 커밋 존재, main 보호 규칙 켜짐, 이 작업은 PR로 병합
+- [ ] 레포 master에 README·.gitignore 첫 커밋 존재, master 보호 규칙 켜짐, 이 작업은 PR로 병합
 - [ ] `pg_isready -p 55432` 성공
 - [ ] CI 세 job 녹색
 - [ ] 헤더 없는 임시 파일·없는 연관 경로 → 검사기 실패 (pytest로 확인)

@@ -51,7 +51,7 @@
 
 ## 브랜치 규칙
 
-- `{feat|chore}/wNN-NN-설명`, 최신 main에서 생성, 선행 작업 병합 후 시작
+- `{feat|chore}/wNN-NN-설명`, 최신 master에서 생성, 선행 작업 병합 후 시작
 - PR 제목 `[WNN-NN] 제목`, Squash merge 후 브랜치 삭제
 
 ## C안에서 뺀 것 (V1 이후)

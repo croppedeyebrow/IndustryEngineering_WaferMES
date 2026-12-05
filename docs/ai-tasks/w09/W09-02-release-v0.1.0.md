@@ -17,7 +17,7 @@
 | 브랜치 | `chore/w09-02-release-v0.1.0` |
 | 주차 | 9주차 (02/01 ~ 02/07) — 데모·릴리스 |
 | 계획 시간 | 2h |
-| 선행 작업 (main 병합 필요) | [W09-01](../w09/W09-01-demo-release.md) `feat/w09-01-demo-release` |
+| 선행 작업 (master 병합 필요) | [W09-01](../w09/W09-01-demo-release.md) `feat/w09-01-demo-release` |
 | 관련 요구사항·시험 | 전체 |
 
 ## 목표
@@ -77,7 +77,7 @@ flowchart LR
 ```powershell
 task lint test test-web check-headers && task test-concurrency ROUNDS=1000 && task test-chaos
 .\bin\wafermes.exe verify
-git tag -a v0.1.0 -m "WaferMES MVP"    # main 병합 후 사람이 실행
+git tag -a v0.1.0 -m "WaferMES MVP"    # master 병합 후 사람이 실행
 ```
 
 ## ERD
@@ -150,7 +150,7 @@ task lint test test-web check-headers && task test-concurrency ROUNDS=1000 && ta
 ```
 docs/ai-tasks/00-공통규칙.md, docs/ai-tasks/01-아키텍처.md, docs/ai-tasks/w09/W09-02-release-v0.1.0.md 를 끝까지 읽어.
 
-1. git switch main && git pull --ff-only && git switch -c chore/w09-02-release-v0.1.0
+1. git switch master && git pull --ff-only && git switch -c chore/w09-02-release-v0.1.0
 2. '수용 기준'을 시험 코드로 먼저 작성하고 실패를 확인해.
 3. '계층별 구성' 6칸(DB·백엔드·캐싱·통신·프론트·시험)을 이 브랜치 하나에서 모두 완성해. 백엔드만 하고 화면을 미루지 마.
 4. ORM·쿼리 빌더는 쓰지 말고 SQL은 db/queries/*.sql 에 직접 써서 sqlc로 생성해.

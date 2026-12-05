@@ -4,7 +4,8 @@
 # 연관:
 #   - db/queries/*.sql — 입력 쿼리
 #   - db/migrations/*.up.sql — 스키마
-#   - (예정 W01-02) internal/platform/db/gen/db.go — 생성물 (package dbgen)
+#   - internal/platform/db/gen/db.go — 생성물 (package dbgen)
+#   - internal/platform/db/db.go — 생성된 Ping 질의를 쓰는 쪽
 #   - Taskfile.yml — task gen (Docker 로 sqlc 실행)
 #   - 지시문서: docs/ai-tasks/w01/W01-01-repo-bootstrap.md
 #   - 요구사항: 없음 (기반 코드)

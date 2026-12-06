@@ -11,6 +11,9 @@
 //   - internal/app/router.go — 라우트 등록기
 //   - internal/app/system_handlers.go — 등록되는 상태 API
 //   - internal/app/auth_handlers.go — 등록되는 로그인·로그아웃·내 정보 API
+//   - internal/masterdata/handlers.go — 등록되는 기준정보 조회 API
+//   - internal/masterdata/load.go — 기준정보 서비스 (route 캐시를 들고 있다)
+//   - internal/app/masterdata_handlers_test.go — 기준정보 라우트 시험
 //   - internal/app/system_handlers_test.go — 조립 결과를 시험
 //   - internal/app/permission_test.go — 공개 목록·권한 전수 시험
 //   - internal/platform/auth/middleware.go — Resolve·Require
@@ -24,8 +27,8 @@
 //   - internal/platform/db/db.go — 연결 풀
 //   - internal/platform/clock/clock.go — 서버 시각
 //   - cmd/wafermes/serve.go — App 을 만들어 띄우는 쪽
-//   - 지시문서: docs/ai-tasks/w01/W01-02-system-status.md
-//   - 요구사항: 없음 (기반 코드)
+//   - 지시문서: docs/ai-tasks/w02/W02-01-route-view.md
+//   - 요구사항: FR-MD-01, FR-MD-02
 
 package app
 
@@ -38,6 +41,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/croppedeyebrow/IndustryEngineering_WaferMES/internal/config"
+	"github.com/croppedeyebrow/IndustryEngineering_WaferMES/internal/masterdata"
 	"github.com/croppedeyebrow/IndustryEngineering_WaferMES/internal/platform/apperr"
 	"github.com/croppedeyebrow/IndustryEngineering_WaferMES/internal/platform/auth"
 	"github.com/croppedeyebrow/IndustryEngineering_WaferMES/internal/platform/clock"
@@ -55,6 +59,10 @@ type App struct {
 	logger *slog.Logger
 	auth   *auth.Authenticator
 	router *Router
+
+	// masterdata 는 기준정보 서비스다. App 이 들고 있는 이유는 route 캐시를 한 인스턴스에만
+	// 두어야 하기 때문이다 — 요청마다 새로 만들면 캐시가 매번 비어 적중이 일어나지 않는다.
+	masterdata *masterdata.Service
 }
 
 // publicPatterns 는 인증 없이 열어 두는 경로다.
@@ -100,12 +108,13 @@ func ValidateRoutePermissions(routes []Route) error {
 // 호출: cmd/wafermes/serve.go, 그리고 시험. 여기서는 네트워크를 열지 않는다.
 func New(cfg config.Config, pool *pgxpool.Pool, clk clock.Clock, hub *sse.Hub, logger *slog.Logger) *App {
 	a := &App{
-		cfg:    cfg,
-		pool:   pool,
-		clk:    clk,
-		hub:    hub,
-		logger: logger,
-		auth:   auth.NewAuthenticator(pool, clk, logger),
+		cfg:        cfg,
+		pool:       pool,
+		clk:        clk,
+		hub:        hub,
+		logger:     logger,
+		auth:       auth.NewAuthenticator(pool, clk, logger),
+		masterdata: masterdata.NewService(pool, clk, logger),
 	}
 	a.router = NewRouter(a.guardRoute)
 	a.registerRoutes()
@@ -156,6 +165,27 @@ func (a *App) registerRoutes() {
 		Pattern: "/api/v1/events",
 		Roles:   []string{auth.AnyRole},
 		Handler: sse.Handle(a.hub),
+	})
+
+	// 기준정보 조회는 로그인한 누구나 볼 수 있다 — 작업자도 자기 다음 단계를 알아야 한다
+	// (와이어프레임의 "모든 역할 조회"). 작성·승인 API 는 MVP 범위가 아니다.
+	a.router.Handle(Route{
+		Method:  http.MethodGet,
+		Pattern: "/api/v1/routes/active",
+		Roles:   []string{auth.AnyRole},
+		Handler: http.HandlerFunc(a.masterdata.HandleActiveRoute),
+	})
+	a.router.Handle(Route{
+		Method:  http.MethodGet,
+		Pattern: "/api/v1/routes/{routeRevID}",
+		Roles:   []string{auth.AnyRole},
+		Handler: http.HandlerFunc(a.masterdata.HandleRoute),
+	})
+	a.router.Handle(Route{
+		Method:  http.MethodGet,
+		Pattern: "/api/v1/equipment",
+		Roles:   []string{auth.AnyRole},
+		Handler: http.HandlerFunc(a.masterdata.HandleEquipment),
 	})
 
 	a.router.HandleNotFound(http.HandlerFunc(a.handleNotFound))

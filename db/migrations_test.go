@@ -12,9 +12,12 @@
 //   - db/migrations/0001_platform.down.sql — 되돌리기
 //   - db/migrations/0002_auth.up.sql — 적용되는 스키마 (사용자·세션·서비스 토큰)
 //   - db/migrations/0002_auth.down.sql — 되돌리기
+//   - db/migrations/0003_masterdata.up.sql — 적용되는 스키마 (기준정보·장비)
+//   - db/migrations/0003_masterdata.down.sql — 되돌리기
+//   - db/masterdata_test.go — 0003 의 제약·트리거 시험
 //   - internal/platform/testkit/db.go — NewDB·NewEmptyDB 로 시험용 데이터베이스 준비
-//   - 지시문서: docs/ai-tasks/w01/W01-03-login.md
-//   - 요구사항: FR-SEC-02
+//   - 지시문서: docs/ai-tasks/w02/W02-01-route-view.md
+//   - 요구사항: FR-SEC-02, FR-MD-01
 
 package db_test
 
@@ -31,7 +34,7 @@ import (
 
 // migrationCount 는 지금까지 만든 마이그레이션 수다 (Version 이 돌려주는 번호).
 // 마이그레이션을 추가하면 이 값을 함께 올린다 — 올리는 것을 잊으면 이 시험이 알려준다.
-const migrationCount = uint(2)
+const migrationCount = uint(3)
 
 // 모든 마이그레이션이 만드는 표. down 뒤에는 하나도 남지 않아야 한다.
 var migratedTables = []string{
@@ -40,6 +43,17 @@ var migratedTables = []string{
 	"users",         // 0002_auth
 	"sessions",      // 0002_auth
 	"service_token", // 0002_auth
+
+	"product_revision",     // 0003_masterdata
+	"recipe_revision",      // 0003_masterdata
+	"route_revision",       // 0003_masterdata
+	"route_step",           // 0003_masterdata
+	"route_transition",     // 0003_masterdata
+	"spec_limit",           // 0003_masterdata
+	"sampling_plan",        // 0003_masterdata
+	"q_time_rule",          // 0003_masterdata
+	"equipment",            // 0003_masterdata
+	"equipment_capability", // 0003_masterdata
 }
 
 // TestMigrations_UpDownUp 는 마이그레이션이 적용·되돌리기·재적용되는지 증명한다.

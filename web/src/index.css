@@ -3,7 +3,8 @@
  * 목적: 앱 전체의 기본 글꼴·색과 레이아웃·상태 표시줄 스타일을 정한다 (UI 라이브러리 없이 CSS 로).
  * 기능: :root 색·글꼴 변수, body 기본 스타일, .app-shell·.app-header·.app-main 레이아웃,
  *       .status-bar·.status-dot·.status-warning 상태 표시줄, .nav·.nav-badge 메뉴,
- *       .login·.login-form 로그인 화면, .placeholder 본문 자리
+ *       .login·.login-form 로그인 화면, .placeholder 본문 자리,
+ *       .route-*·.flow-*·.step-detail-* 공정 흐름 화면
  * 연관:
  *   - web/src/main.tsx — 이 파일을 불러온다
  *   - web/src/App.tsx — 이 스타일을 쓰는 최상위 화면
@@ -12,10 +13,13 @@
  *   - web/src/features/auth/LoginPage.tsx — .login·.login-form 사용처
  *   - web/src/app/Home.tsx — .placeholder 사용처
  *   - web/src/components/StatusBar.tsx — .status-bar·.status-dot 사용처
+ *   - web/src/components/RouteFlow.tsx — .flow-* 사용처
+ *   - web/src/features/route/RoutePage.tsx — .route-*·.step-detail-* 사용처
  *   - docs/ai-tasks/w01/W01-02-system-status.md — 와이어프레임 (초록·주황·빨강 점)
  *   - docs/ai-tasks/w01/W01-03-login.md — 로그인·메뉴 와이어프레임
- *   - 지시문서: docs/ai-tasks/w01/W01-03-login.md
- *   - 요구사항: FR-SEC-02
+ *   - docs/ai-tasks/w02/W02-01-route-view.md — 공정 흐름 와이어프레임
+ *   - 지시문서: docs/ai-tasks/w02/W02-01-route-view.md
+ *   - 요구사항: FR-SEC-02, FR-MD-01
  */
 
 :root {
@@ -273,4 +277,217 @@ h1 {
 
 .placeholder code {
   font-family: var(--mono);
+}
+
+/* 메뉴 중 화면이 들어온 항목은 링크다 (나머지는 .nav-badge 로 '준비 중'). */
+.nav-item-link {
+  color: var(--text);
+  text-decoration: none;
+  border-bottom: 1px solid transparent;
+}
+
+.nav-item-link:hover,
+.nav-item-link:focus-visible {
+  border-bottom-color: var(--text);
+}
+
+/* 공정 흐름 화면 — 머리글, 흐름도, 단계 상세. */
+.route-page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.route-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px 16px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.route-title {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  margin: 0;
+  font-size: 18px;
+}
+
+.route-rev {
+  font-family: var(--mono);
+  font-size: 14px;
+  color: var(--text-muted);
+}
+
+.route-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.route-chip {
+  padding: 2px 8px;
+  font-size: 12px;
+  color: var(--text-muted);
+  background: var(--bg-bar);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+/* 승인 상태는 색으로도 구분한다 — DRAFT 를 운영 기준정보로 착각하면 안 된다. */
+.route-chip[data-status='APPROVED'] {
+  color: var(--ok);
+  border-color: var(--ok);
+}
+
+.route-loading,
+.route-error {
+  margin: 0;
+  color: var(--text-muted);
+}
+
+.route-error {
+  color: var(--bad);
+}
+
+/* 흐름도 — 가로 스크롤을 허용한다. 단계를 줄여 접으면 순서를 읽을 수 없다. */
+.flow {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px;
+  overflow-x: auto;
+  background: var(--bg-bar);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+.flow-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.flow-rework {
+  padding-left: 40px;
+}
+
+.flow-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+
+.flow-cell-end {
+  justify-content: center;
+  padding-top: 8px;
+}
+
+.flow-step {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 92px;
+  padding: 6px 10px;
+  font: inherit;
+  color: var(--text);
+  text-align: left;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+}
+
+button.flow-step {
+  cursor: pointer;
+}
+
+.flow-step-code {
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.flow-step-name {
+  font-size: 13px;
+}
+
+/* 선택·강조·현재는 서로 다른 뜻이므로 표시도 다르다 (테두리·배경·왼쪽 띠). */
+.flow-step[data-selected='true'] {
+  border-color: var(--text);
+  box-shadow: inset 0 0 0 1px var(--text);
+}
+
+.flow-step[data-highlight='true'] {
+  background: #fff8e1;
+}
+
+.flow-step[data-current='true'] {
+  border-left: 4px solid var(--ok);
+}
+
+.flow-arrow {
+  align-self: center;
+  padding: 0 2px;
+  color: var(--text-muted);
+}
+
+.flow-terminal {
+  padding: 6px 10px;
+  font-size: 13px;
+  color: var(--text-muted);
+  border: 1px dashed var(--border);
+  border-radius: 999px;
+}
+
+.flow-tail {
+  max-width: 140px;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.flow-tail-hold {
+  color: var(--warn);
+}
+
+/* 단계 상세 — 와이어프레임의 '선택한 단계' 칸. */
+.step-detail {
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+.step-detail-title {
+  margin: 0 0 8px;
+  font-size: 15px;
+}
+
+.step-detail-grid {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 4px 12px;
+  margin: 0;
+  font-size: 13px;
+}
+
+.step-detail-grid dt {
+  color: var(--text-muted);
+}
+
+.step-detail-grid dd {
+  margin: 0;
+}
+
+.step-detail-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }

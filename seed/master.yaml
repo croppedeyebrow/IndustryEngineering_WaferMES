@@ -1,0 +1,94 @@
+# 파일: seed/master.yaml
+# 목적: 시연·개발용 기준정보(제품·레시피·라우팅·장비)와 사용자·서비스 토큰을 한 파일에 둔다.
+# 기능: product, recipes, route(steps·transitions·q_time), equipment, users, service_tokens
+# 연관:
+#   - seed/embed.go — 이 파일을 embed 로 안고 있는 쪽
+#   - internal/seed/model.go — 이 YAML 을 읽는 구조체
+#   - internal/seed/apply.go — 한 트랜잭션으로 DB 에 넣는 쪽
+#   - internal/seed/apply_test.go — 두 번 실행해도 행이 늘지 않는지 보는 시험
+#   - internal/masterdata/validate.go — 넣기 전에 이 라우팅을 검사하는 쪽
+#   - db/migrations/0003_masterdata.up.sql — 들어가는 표
+#   - cmd/wafermes/seed.go — wafermes seed 명령
+#   - docs/ai-tasks/w02/W02-01-route-view.md — 이 파일의 명세
+#   - 지시문서: docs/ai-tasks/w02/W02-01-route-view.md
+#   - 요구사항: FR-MD-01, FR-MD-02
+#
+# 모든 수치는 시연용 가상값이다. 실제 공정 조건이 아니다.
+# 라우팅을 바꾸려면 rev 를 올린다 — 승인된 개정은 고칠 수 없다 (DB 트리거).
+
+product: { code: WAFER-DEMO, rev: 1 }
+
+recipes:
+  - { process: CLN, code: clean, rev: 1 }
+  - { process: OXD, code: oxide-demo, rev: 1 }
+  - { process: THK, code: thk, rev: 1 }
+  - { process: PHO, code: photo, rev: 1, params: { material_ml: 10 } }
+  - { process: STRIP, code: strip, rev: 1 }
+  - { process: PCD, code: cd, rev: 1 }
+  - { process: ETC, code: etch, rev: 1 }
+  - { process: INS, code: insp, rev: 1 }
+
+route:
+  code: R-WAFER-DEMO
+  rev: 1
+  rework_limit: 2
+  steps:
+    - { code: S10, seq: 10, process: CLN, name: 세정, evidence: SIMULATOR }
+    - { code: S20, seq: 20, process: OXD, name: 열산화, evidence: SIMULATOR }
+    - { code: S30, seq: 30, process: THK, name: 두께 계측, evidence: OPERATOR,
+        specs: [{ item: THK_NM, lsl: 95.0, usl: 105.0, unit: nm }], sample_slots: [1, 7, 13, 19, 25] }
+    - { code: S40, seq: 40, process: PHO, name: 포토, evidence: SIMULATOR, needs_material: true }
+    - { code: R45, seq: 45, process: STRIP, name: 감광막 제거, evidence: SIMULATOR, rework_only: true }
+    - { code: S50, seq: 50, process: PCD, name: 포토 계측, evidence: OPERATOR,
+        specs: [{ item: CD_NM, lsl: 240, usl: 260, unit: nm }], sample_slots: [1, 7, 13, 19, 25] }
+    - { code: S60, seq: 60, process: ETC, name: 식각, evidence: SIMULATOR }
+    - { code: S70, seq: 70, process: INS, name: 검사, evidence: OPERATOR,
+        specs: [{ item: DEFECT_COUNT, lsl: 0, usl: 3, unit: ea }], sample_slots: all }
+  transitions:
+    - { from: S10, judgement: PASS, kind: NORMAL, to: S20 }
+    - { from: S20, judgement: PASS, kind: NORMAL, to: S30 }
+    - { from: S30, judgement: PASS, kind: NORMAL, to: S40 }
+    - { from: S30, judgement: FAIL, kind: HOLD, hold_reason: THK_OOS }
+    - { from: S40, judgement: PASS, kind: NORMAL, to: S50 }
+    - { from: S50, judgement: PASS, kind: NORMAL, to: S60 }
+    - { from: S50, judgement: FAIL, condition: REWORK_LT_LIMIT, kind: REWORK, to: R45 }
+    - { from: S50, judgement: FAIL, condition: REWORK_AT_LIMIT, kind: HOLD, hold_reason: REWORK_LIMIT }
+    - { from: R45, judgement: PASS, kind: NORMAL, to: S40 }
+    - { from: S60, judgement: PASS, kind: NORMAL, to: S70 }
+    - { from: S70, judgement: PASS, kind: END }
+    - { from: S70, judgement: FAIL, kind: HOLD, hold_reason: DEFECT }
+  q_time:
+    - { from: S10, to: S20, limit_minutes: 240, warn_ratio: 0.8, reclean_limit: 1 }
+
+equipment:
+  - { id: CLN-01, name: 세정기, processes: [CLN] }
+  - { id: FUR-01, name: 산화로 1, processes: [OXD] }
+  - { id: FUR-02, name: 산화로 2, processes: [] }      # 자격 없음 시연용
+  - { id: MET-01, name: 두께 계측기, processes: [THK] }
+  - { id: LIT-01, name: 노광기 1, processes: [PHO] }
+  - { id: LIT-02, name: 노광기 2, processes: [PHO] }
+  - { id: ASH-01, name: 애셔, processes: [STRIP] }
+  - { id: MET-02, name: CD 계측기, processes: [PCD] }
+  - { id: ETC-01, name: 식각기, processes: [ETC] }
+  - { id: INS-01, name: 검사기, processes: [INS] }
+
+users:
+  - { id: op01, name: 작업자1, roles: [OPERATOR] }
+  - { id: op02, name: 작업자2, roles: [OPERATOR] }
+  - { id: op03, name: 작업자3, roles: [OPERATOR] }
+  - { id: op04, name: 작업자4, roles: [OPERATOR] }
+  - { id: op05, name: 작업자5, roles: [OPERATOR] }
+  - { id: op06, name: 작업자6, roles: [OPERATOR] }
+  - { id: op07, name: 작업자7, roles: [OPERATOR] }
+  - { id: op08, name: 작업자8, roles: [OPERATOR] }
+  - { id: op09, name: 작업자9, roles: [OPERATOR] }
+  - { id: op10, name: 작업자10, roles: [OPERATOR] }
+  - { id: pm01, name: 생산 관리자1, roles: [PRODUCTION_MANAGER] }
+  - { id: qa01, name: 품질 승인자1, roles: [QUALITY_APPROVER] }
+  - { id: qa02, name: 품질 승인자2, roles: [QUALITY_APPROVER] }
+  - { id: md01, name: 기준정보 관리자1, roles: [MASTERDATA_ADMIN] }
+  - { id: aud01, name: 감사1, roles: [AUDITOR] }
+  - { id: ops01, name: 운영1, roles: [OPS] }
+
+service_tokens:
+  - { id: sim-01, roles: [EQUIPMENT_SERVICE] }

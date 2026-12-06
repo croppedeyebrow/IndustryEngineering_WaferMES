@@ -8,6 +8,7 @@
 -- 연관:
 --   - db/migrations/0002_auth.down.sql — 되돌리기
 --   - db/migrations/0001_platform.up.sql — 앞선 마이그레이션 (audit_entry·event_outbox)
+--   - internal/seed/apply.go — 시드가 users·service_token 에 넣는다
 --   - db/queries/auth.sql — 이 표를 읽고 쓰는 sqlc 쿼리
 --   - internal/platform/auth/session.go — 세션을 만들고 지우는 쪽
 --   - internal/platform/auth/middleware.go — 세션·서비스 토큰을 조회하는 쪽

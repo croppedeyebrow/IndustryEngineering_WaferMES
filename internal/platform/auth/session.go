@@ -16,6 +16,8 @@
 //   - internal/platform/auth/middleware.go — ResolveSession 을 부르는 미들웨어
 //   - internal/platform/auth/session_test.go — 생성·만료·캐시·로그아웃 시험
 //   - internal/app/auth_handlers.go — Login·Logout 을 부르는 핸들러
+//   - internal/seed/apply.go — 시드가 NewSessionToken 으로 서비스 토큰을 만든다
+//   - cmd/wafermes/user.go — user token 명령이 같은 방식으로 토큰을 만든다
 //   - internal/platform/db/tx.go — InTx (세션 INSERT)
 //   - internal/platform/db/gen/auth.sql.go — 생성된 쿼리
 //   - internal/platform/cache/cache.go — 세션 캐시

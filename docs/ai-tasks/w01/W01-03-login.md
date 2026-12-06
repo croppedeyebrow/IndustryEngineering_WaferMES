@@ -155,9 +155,10 @@ erDiagram
 | OPERATOR | 작업 콘솔, LOT 목록, WIP |
 | PRODUCTION_MANAGER | LOT 목록, WIP, 작업 콘솔, 기준정보 |
 | QUALITY_APPROVER | 보류함, LOT 목록, WIP |
+| MASTERDATA_ADMIN | 기준정보, LOT 목록, WIP ([W02-01](../w02/W02-01-route-view.md)에서 추가 — 그 와이어프레임의 "메뉴는 기준정보 관리자·생산 관리자") |
 | 그 외 | LOT 목록, WIP |
 
-(아직 없는 화면 메뉴는 "준비 중" 표시)
+(아직 없는 화면 메뉴는 "준비 중" 표시 — 화면이 들어온 항목만 링크가 된다)
 
 ## 헤더 주석에 적을 연관 정보
 

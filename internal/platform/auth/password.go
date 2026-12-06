@@ -8,6 +8,7 @@
 //   - internal/platform/auth/doc.go — 패키지 문서 주석
 //   - internal/platform/auth/session.go — 로그인에서 Verify 를 부른다
 //   - internal/platform/auth/password_test.go — 형식·검증 시험
+//   - internal/seed/apply.go — 시드가 만드는 사용자의 비밀번호 해시
 //   - cmd/wafermes/user.go — Hash 로 개발용 사용자를 만든다
 //   - internal/platform/testkit/login.go — 시험용 사용자 비밀번호 해시
 //   - db/migrations/0002_auth.up.sql — users.password_hash 가 담는 값

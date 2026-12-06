@@ -132,12 +132,14 @@ WHERE id = $1
 //   - DeleteExpiredSessions: 만료 세션 청소
 //   - GetServiceToken: Bearer 토큰 조회
 //   - UpsertServiceToken: 서비스 토큰 등록 (CLI)
+//   - ListUserIDs, ListServiceTokenIDs: 시드가 이미 있는 아이디를 한 번에 본다
 //
 // 연관:
 //   - db/migrations/0002_auth.up.sql — 이 쿼리가 쓰는 표
 //   - internal/platform/auth/session.go — Login·Logout·ResolveSession 에서 호출
 //   - internal/platform/auth/middleware.go — 서비스 토큰 조회에서 호출
 //   - cmd/wafermes/user.go — UpsertUser·UpsertServiceToken 호출
+//   - internal/seed/apply.go — ListUserIDs·ListServiceTokenIDs·UpsertUser·UpsertServiceToken 호출
 //   - internal/platform/db/gen/auth.sql.go — 생성된 코드 (task gen)
 //   - sqlc.yaml — 생성 설정
 //   - 지시문서: docs/ai-tasks/w01/W01-03-login.md
@@ -155,6 +157,62 @@ func (q *Queries) GetUserForLogin(ctx context.Context, id string) (User, error) 
 		&i.Active,
 	)
 	return i, err
+}
+
+const listServiceTokenIDs = `-- name: ListServiceTokenIDs :many
+SELECT id
+FROM service_token
+ORDER BY id
+`
+
+// 용도: 시드가 이미 있는 서비스 토큰 아이디를 한 번에 읽는다.
+// 평문 토큰은 저장되지 않으므로 해시로는 찾을 수 없고, 아이디로만 존재를 확인한다.
+func (q *Queries) ListServiceTokenIDs(ctx context.Context) ([]string, error) {
+	rows, err := q.db.Query(ctx, listServiceTokenIDs)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []string{}
+	for rows.Next() {
+		var id string
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listUserIDs = `-- name: ListUserIDs :many
+SELECT id
+FROM users
+ORDER BY id
+`
+
+// 용도: 시드가 이미 있는 사용자 아이디를 한 번에 읽는다.
+// 시드는 있는 사용자의 비밀번호를 덮어쓰지 않으므로, 넣기 전에 누가 있는지 먼저 알아야 한다.
+func (q *Queries) ListUserIDs(ctx context.Context) ([]string, error) {
+	rows, err := q.db.Query(ctx, listUserIDs)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []string{}
+	for rows.Next() {
+		var id string
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const upsertServiceToken = `-- name: UpsertServiceToken :exec

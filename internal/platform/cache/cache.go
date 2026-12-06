@@ -4,6 +4,7 @@
 //   - Cache[K,V], New: 이름·TTL·시계를 가진 캐시 (TTL 0 = 만료 없음)
 //   - GetOrLoad: 있으면 주고, 없으면 한 번만 로드한다 (singleflight)
 //   - Invalidate, InvalidateAll: 키 하나·전체 무효화
+//   - Stat: 이 캐시 하나의 적중·미스·크기
 // 연관:
 //   - internal/platform/cache/doc.go — 패키지 문서 주석
 //   - internal/platform/cache/stats.go — 이 캐시의 통계를 상태 API 로 내보낸다
@@ -11,6 +12,7 @@
 //   - internal/platform/cache/cache_test.go — TTL·singleflight·무효화 시험
 //   - internal/app/system_handlers.go — Stats 를 상태 API 에 싣는 쪽
 //   - internal/platform/auth/session.go — 첫 실제 사용처 (session:{token_hash}, 60초)
+//   - internal/masterdata/load.go — route:{id} 캐시 (ttl 0) 와 Stat 사용처
 //   - (예정 W02-02) internal/platform/bus/listener.go — NOTIFY 를 받아 무효화를 부르는 쪽
 //   - docs/ai-tasks/01-아키텍처.md — 3장 캐시 키·만료·무효화 표
 //   - 지시문서: docs/ai-tasks/w01/W01-02-system-status.md
@@ -144,6 +146,12 @@ func (c *Cache[K, V]) store(key K, value V) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	c.items[key] = entry[V]{value: value, expiresAt: expiresAt}
+}
+
+// Stat 은 이 캐시 하나의 현재 수치다.
+// 호출: 자기 캐시만 확인하려는 서비스·시험. 상태 API 는 Stats() 로 전체를 본다.
+func (c *Cache[K, V]) Stat() Stat {
+	return c.stat()
 }
 
 // stat 은 통계 등록소에 보고할 현재 수치를 만든다.

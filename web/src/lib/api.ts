@@ -12,6 +12,7 @@
  *   - internal/app/system_handlers.go — 지금 호출하는 유일한 API
  *   - web/src/components/StatusBar.tsx — apiGet 사용처
  *   - web/src/features/auth/api.ts — apiGet·apiPostWithoutKey 사용처
+ *   - web/src/features/route/api.ts — apiGet 사용처 (기준정보 조회)
  *   - web/src/lib/queryKeys.ts — 같은 API 의 쿼리 키
  *   - web/vite.config.ts — /api 를 :8080 으로 넘기는 개발 프록시
  *   - (예정 W02-02) web/src/lib/idempotency.ts — 멱등키 생성·보관

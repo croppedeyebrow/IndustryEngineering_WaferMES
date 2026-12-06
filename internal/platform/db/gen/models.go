@@ -26,6 +26,22 @@ type AuditEntry struct {
 	After []byte `json:"after"`
 }
 
+// 공정 장비. 기준정보지만 상태는 Track-in/out 이 바꾼다 (승인 개정이 아니다).
+type Equipment struct {
+	ID   string `json:"id"`
+	Name string `json:"name"`
+	// SEMI E10 6개 상태 (00-공통규칙 3장). Track-in 은 STANDBY 에서만 된다.
+	State string `json:"state"`
+	// 낙관적 잠금 버전. 상태를 바꿀 때마다 올리고, 예상과 다르면 409 로 거절한다.
+	Version int32 `json:"version"`
+}
+
+// 장비가 돌릴 수 있는 공정. 라우팅 개정과 무관하게 공정 코드로만 본다 — 개정이 올라도 자격은 그대로다.
+type EquipmentCapability struct {
+	EquipmentID string `json:"equipment_id"`
+	ProcessCode string `json:"process_code"`
+}
+
 // 상태 변경 알림의 원장. 업무 트랜잭션 안에서 INSERT 하고 같은 트랜잭션에서 pg_notify 를 보낸다 — 롤백되면 알림도 나가지 않는다.
 type EventOutbox struct {
 	ID int64 `json:"id"`
@@ -38,6 +54,102 @@ type EventOutbox struct {
 	CreatedAt pgtype.Timestamptz `json:"created_at"`
 	// 재발행(outbox 폴링)을 붙이는 V1 용 자리. MVP 에서는 항상 NULL 이다.
 	PublishedAt pgtype.Timestamptz `json:"published_at"`
+}
+
+// 제품 개정. 라우팅은 제품 개정에 매달린다.
+type ProductRevision struct {
+	ID          int64  `json:"id"`
+	ProductCode string `json:"product_code"`
+	Rev         int32  `json:"rev"`
+	// DRAFT 만 고칠 수 있다. 승인 뒤에는 RETIRED 로만 내려간다.
+	Status     string             `json:"status"`
+	CreatedBy  string             `json:"created_by"`
+	CreatedAt  pgtype.Timestamptz `json:"created_at"`
+	ApprovedBy pgtype.Text        `json:"approved_by"`
+	ApprovedAt pgtype.Timestamptz `json:"approved_at"`
+}
+
+// 두 단계 사이에 허용되는 대기 시간. 넘기면 진행을 막는다 (W07-01).
+type QTimeRule struct {
+	ID           int64 `json:"id"`
+	RouteRevID   int64 `json:"route_rev_id"`
+	FromStepID   int64 `json:"from_step_id"`
+	ToStepID     int64 `json:"to_step_id"`
+	LimitMinutes int32 `json:"limit_minutes"`
+	// 한도의 몇 할에서 경고할지 (0.8 = 80%).
+	WarnRatio pgtype.Numeric `json:"warn_ratio"`
+	// 초과 뒤 재세정으로 되살릴 수 있는 횟수.
+	RecleanLimit int32 `json:"reclean_limit"`
+}
+
+// 공정 레시피 개정. params 에 자재 소요량 같은 공정 수치를 담는다.
+type RecipeRevision struct {
+	ID          int64  `json:"id"`
+	ProcessCode string `json:"process_code"`
+	Code        string `json:"code"`
+	Rev         int32  `json:"rev"`
+	Status      string `json:"status"`
+	// 공정 수치 (예: material_ml). 승인 뒤 변경 불가.
+	Params     []byte             `json:"params"`
+	CreatedBy  string             `json:"created_by"`
+	CreatedAt  pgtype.Timestamptz `json:"created_at"`
+	ApprovedBy pgtype.Text        `json:"approved_by"`
+	ApprovedAt pgtype.Timestamptz `json:"approved_at"`
+}
+
+// 라우팅 개정. LOT 은 투입 때 이 id 를 고정해 끝까지 같은 개정으로 돈다.
+type RouteRevision struct {
+	ID           int64  `json:"id"`
+	ProductRevID int64  `json:"product_rev_id"`
+	Code         string `json:"code"`
+	Rev          int32  `json:"rev"`
+	Status       string `json:"status"`
+	// 같은 단계 재작업 허용 횟수. 넘으면 보류로 간다.
+	ReworkLimit int32              `json:"rework_limit"`
+	CreatedBy   string             `json:"created_by"`
+	CreatedAt   pgtype.Timestamptz `json:"created_at"`
+	ApprovedBy  pgtype.Text        `json:"approved_by"`
+	ApprovedAt  pgtype.Timestamptz `json:"approved_at"`
+}
+
+// 라우팅의 공정 단계 하나.
+type RouteStep struct {
+	ID         int64 `json:"id"`
+	RouteRevID int64 `json:"route_rev_id"`
+	// S10~S70, R45 처럼 사람이 읽는 코드. 개정 안에서 유일하다.
+	StepCode    string `json:"step_code"`
+	Seq         int32  `json:"seq"`
+	ProcessCode string `json:"process_code"`
+	Name        string `json:"name"`
+	// true 면 정상 흐름에 끼지 않고 재작업으로만 들어온다 (R45).
+	ReworkOnly bool `json:"rework_only"`
+	// SIMULATOR 면 가상 장비 보고로, OPERATOR 면 작업자 확인으로 완료한다.
+	CompletionEvidence string      `json:"completion_evidence"`
+	RecipeRevID        pgtype.Int8 `json:"recipe_rev_id"`
+	// true 면 Track-out 때 자재를 차감한다 (W08-01).
+	NeedsMaterial bool `json:"needs_material"`
+}
+
+// 단계의 판정 결과가 어디로 가는지. 라우팅 해석의 유일한 근거다.
+type RouteTransition struct {
+	ID         int64  `json:"id"`
+	RouteRevID int64  `json:"route_rev_id"`
+	FromStepID int64  `json:"from_step_id"`
+	Judgement  string `json:"judgement"`
+	// ALWAYS | REWORK_LT_LIMIT(재작업 한도 미만) | REWORK_AT_LIMIT(한도 도달). 같은 판정에 섞어 쓰지 않는다.
+	Condition string `json:"condition"`
+	// NORMAL 다음 단계 | REWORK 재작업 | HOLD 보류 | END 완료
+	Kind     string      `json:"kind"`
+	ToStepID pgtype.Int8 `json:"to_step_id"`
+	// 보류 사유 코드 (THK_OOS, REWORK_LIMIT, DEFECT …)
+	HoldReason pgtype.Text `json:"hold_reason"`
+}
+
+// 계측할 슬롯. 행이 없으면 계측 단계가 아니고, 빈 배열이면 전수다 — 둘을 구별해야 S70 검사를 표현할 수 있다.
+type SamplingPlan struct {
+	StepID int64 `json:"step_id"`
+	// 슬롯 번호 (1부터). 빈 배열 = 전수.
+	Slots []int32 `json:"slots"`
 }
 
 // 사람이 아닌 호출자(가상 장비·배치)용 토큰. /internal/v1/ 에서만 쓴다.
@@ -57,6 +169,15 @@ type Session struct {
 	UserID    string `json:"user_id"`
 	// 만료 시각. 판단은 응용 코드가 clock.Clock 으로 하고, SQL now() 로 하지 않는다.
 	ExpiresAt pgtype.Timestamptz `json:"expires_at"`
+}
+
+// 계측 항목의 합격 범위. 판정은 LSL ≤ 값 ≤ USL (경계는 합격).
+type SpecLimit struct {
+	StepID int64          `json:"step_id"`
+	Item   string         `json:"item"`
+	Lsl    pgtype.Numeric `json:"lsl"`
+	Usl    pgtype.Numeric `json:"usl"`
+	Unit   string         `json:"unit"`
 }
 
 // 시스템을 쓰는 사람. 비밀번호 변경·사용자 관리 화면은 MVP 범위가 아니다 (CLI 로 넣는다).
